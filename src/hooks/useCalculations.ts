@@ -1,5 +1,6 @@
 import type { DayEntry, DayMap } from '../types'
 import { dayTypeOf } from '../utils/dayType'
+import { isWorkingDay } from '../utils/workingDays'
 
 /** Parse "HH:MM" to fractional hours. Returns 0 for empty/invalid. */
 function parseTime(t: string): number {
@@ -40,22 +41,26 @@ export function isDiscrepancy(entry: DayEntry): boolean {
   return Math.abs(timeH - actH) > 0.1
 }
 
-/** Count working days (Mon-Fri) in a given month/year. */
-export function countWorkingDays(year: number, month: number): number {
+/** Count the days of a given month/year whose weekday is one of the working days. */
+export function countWorkingDays(year: number, month: number, workingDays: readonly number[]): number {
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   let count = 0
   for (let d = 1; d <= daysInMonth; d++) {
-    const dow = new Date(year, month, d).getDay()
-    if (dow !== 0 && dow !== 6) count++
+    if (isWorkingDay(workingDays, year, month, d)) count++
   }
   return count
 }
 
 /**
  * Count remaining working days from today (inclusive) in a given month/year.
- * With monthData, a Mon-Fri day marked as a holiday or a day off is left out.
+ * With monthData, a working day marked as a holiday or a day off is left out.
  */
-export function countWorkingDaysRemaining(year: number, month: number, monthData?: DayMap): number {
+export function countWorkingDaysRemaining(
+  year: number,
+  month: number,
+  workingDays: readonly number[],
+  monthData?: DayMap,
+): number {
   const today = new Date()
   const todayYear = today.getFullYear()
   const todayMonth = today.getMonth()
@@ -70,8 +75,7 @@ export function countWorkingDaysRemaining(year: number, month: number, monthData
   const startDay = year === todayYear && month === todayMonth ? todayDate : 1
 
   for (let d = startDay; d <= daysInMonth; d++) {
-    const dow = new Date(year, month, d).getDay()
-    if (dow === 0 || dow === 6) continue
+    if (!isWorkingDay(workingDays, year, month, d)) continue
     if (dayTypeOf(monthData?.[d])) continue
     count++
   }

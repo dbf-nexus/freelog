@@ -1,8 +1,9 @@
 import * as XLSX from 'xlsx-js-style'
 import type { Settings, MonthData, MonthFavourites } from '../types'
-import { getDaysInMonth, getDayName, getMonthName, isWeekend } from './dateUtils'
+import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal } from '../hooks/useCalculations'
 import { DAY_TYPE_LABEL, dayTypeOf } from './dayType'
+import { isWorkingDay, workingDaysOf } from './workingDays'
 
 export function exportExcel(
   settings: Settings,
@@ -11,6 +12,7 @@ export function exportExcel(
   year: number,
 ) {
   const wb = XLSX.utils.book_new()
+  const wd = workingDaysOf(settings)
 
   for (let m = 0; m < 12; m++) {
     const monthName = getMonthName(m)
@@ -49,13 +51,14 @@ export function exportExcel(
     for (const act of favActivities) monthActTotals[act.id] = 0
 
     for (let d = 1; d <= daysInMonth; d++) {
-      const weekend = isWeekend(year, m, d)
+      const working = isWorkingDay(wd, year, m, d)
       const entry = monthData[d]
-      // A marked weekday names the mark in the Day column
-      const mark = weekend ? undefined : dayTypeOf(entry)
+      // A marked working day names the mark in the Day column
+      const mark = working ? dayTypeOf(entry) : undefined
       const dayName = mark ? `${getDayName(year, m, d)} (${DAY_TYPE_LABEL[mark]})` : getDayName(year, m, d)
 
-      if (weekend || !entry) {
+      // Data wins over the calendar: only a day without an entry is an empty row
+      if (!entry) {
         const row: (string | number)[] = [d, dayName]
         // Fill remaining cols empty
         const emptyCols = settings.shifts * 2 + 1 + 1 + favActivities.length + 1
