@@ -4,12 +4,24 @@ import type { Settings, Activity, MonthFavourites } from '../types'
 import { getMonthName } from '../utils/dateUtils'
 import { triggerBackupDownload, parseBackup, type ParsedBackup } from '../utils/backup'
 import { activityHasHours, replaceAll, clearAll, yearsLostByRestore } from '../utils/yearStore'
+import { workingDaysOf } from '../utils/workingDays'
 import { InfoIcon } from './Tooltip'
 
 const COLOUR_PRESETS = [
   '#e8c547', '#3b82f6', '#10b981', '#f43f5e',
   '#a855f7', '#f97316', '#06b6d4', '#84cc16',
 ]
+
+// JavaScript weekday numbers (0 Sunday), shown Monday first
+const WEEKDAY_CHOICES = [
+  { dow: 1, label: 'Mon' },
+  { dow: 2, label: 'Tue' },
+  { dow: 3, label: 'Wed' },
+  { dow: 4, label: 'Thu' },
+  { dow: 5, label: 'Fri' },
+  { dow: 6, label: 'Sat' },
+  { dow: 0, label: 'Sun' },
+] as const
 
 interface Props {
   open: boolean
@@ -90,6 +102,14 @@ export default function SettingsPanel({
 
   const handleShiftsChange = (s: 1 | 2 | 3) => {
     onUpdateSettings({ shifts: s })
+  }
+
+  // Working days: Monday first; the last checked box is disabled, so the set is never empty
+  const workingDays = workingDaysOf(settings)
+  const toggleWorkingDay = (dow: number, checked: boolean) => {
+    const next = checked ? [...workingDays, dow] : workingDays.filter(d => d !== dow)
+    if (next.length < 1) return
+    onUpdateSettings({ workingDays: [...new Set(next)].sort((a, b) => a - b) })
   }
 
   // --- Activities ---
@@ -329,6 +349,34 @@ export default function SettingsPanel({
                   ))}
                 </div>
               </div>
+              <fieldset>
+                <legend className="text-labels text-xs mb-2">Working days</legend>
+                <div className="flex flex-wrap gap-2">
+                  {WEEKDAY_CHOICES.map(({ dow, label }) => {
+                    const checked = workingDays.includes(dow)
+                    const onlyOne = checked && workingDays.length === 1
+                    return (
+                      <label
+                        key={dow}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-all ${
+                          checked
+                            ? 'border-gold-solid bg-gold-tint text-gold-solid'
+                            : 'border-surface-elevated bg-surface text-body-text hover:border-labels'
+                        } ${onlyOne ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={onlyOne}
+                          onChange={e => toggleWorkingDay(dow, e.target.checked)}
+                          className="accent-gold-solid"
+                        />
+                        {label}
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
             </div>
           </section>
 

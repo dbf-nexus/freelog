@@ -1,8 +1,9 @@
 import type { Settings, MonthData, MonthFavourites } from '../types'
 import { escapeHtml } from './escapeHtml'
-import { getDaysInMonth, getDayName, getMonthName, isWeekend } from './dateUtils'
+import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
 import { DAY_TYPE_LABEL, dayTypeOf } from './dayType'
+import { isWorkingDay, workingDaysOf } from './workingDays'
 
 export function exportPDF(
   settings: Settings,
@@ -16,6 +17,7 @@ export function exportPDF(
   const monthData = yearData[month] ?? {}
   const favIds = favourites[month] ?? []
   const favActivities = settings.activities.filter(a => favIds.includes(a.id))
+  const wd = workingDaysOf(settings)
 
   const today = new Date()
   const exportDate = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`
@@ -26,7 +28,7 @@ export function exportPDF(
   }
   totalLogged = Math.round(totalLogged * 100) / 100
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workDaysLeft = countWorkingDaysRemaining(year, month, monthData)
+  const workDaysLeft = countWorkingDaysRemaining(year, month, wd, monthData)
   const avgNeeded = workDaysLeft > 0 ? Math.round((remaining / workDaysLeft) * 10) / 10 : 0
 
   // Build shift column headers
@@ -44,17 +46,18 @@ export function exportPDF(
   for (const act of favActivities) monthActTotals[act.id] = 0
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const isWE = isWeekend(year, month, d)
+    const working = isWorkingDay(wd, year, month, d)
     const dayName = getDayName(year, month, d)
     const entry = monthData[d]
     const ds = `${String(d).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.`
-    // A marked weekday prints like a weekend row and names the mark (a fixed label, not user data)
-    const mark = isWE ? undefined : dayTypeOf(entry)
+    // A marked working day prints like a weekend row and names the mark (a fixed label, not user data)
+    const mark = working ? dayTypeOf(entry) : undefined
     const dayCell = mark ? `<td>${dayName} (${DAY_TYPE_LABEL[mark]})</td>` : `<td>${dayName}</td>`
 
-    if (isWE || !entry) {
+    // Data wins over the calendar: only a day without an entry is an empty row
+    if (!entry) {
       const emptyCols = settings.shifts * 2 + 1 + 1 + favActivities.length + 1
-      const rowStyle = isWE ? ' class="weekend"' : ''
+      const rowStyle = !working ? ' class="weekend"' : ''
       tableRows += `<tr${rowStyle}><td>${ds}</td><td>${dayName}</td>${'<td></td>'.repeat(emptyCols)}</tr>\n`
       continue
     }
@@ -78,7 +81,7 @@ export function exportPDF(
     }
     monthActTotal += actH
 
-    const rowClass = mark ? ' class="weekend"' : disc ? ' class="disc"' : ''
+    const rowClass = (!working || mark) ? ' class="weekend"' : disc ? ' class="disc"' : ''
     const dateCell = disc ? `<td><strong>! ${ds}</strong></td>` : `<td>${ds}</td>`
 
     tableRows += `<tr${rowClass}>${dateCell}${dayCell}${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`

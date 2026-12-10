@@ -1,5 +1,6 @@
 import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '../types'
 import { readAll, isValidYearKey, type YearsData } from './yearStore'
+import { parseWorkingDays } from './workingDays'
 
 export type ParsedBackup =
   | {
@@ -44,7 +45,11 @@ function parseSettings(v: unknown): Settings | null {
     if (typeof a.colour === 'string') act.colour = a.colour
     acts.push(act)
   }
-  return { name, company: company ?? '', year, monthlyTarget, shifts, activities: acts }
+  const out: Settings = { name, company: company ?? '', year, monthlyTarget, shifts, activities: acts }
+  // Lenient: an invalid workingDays is dropped and the settings are kept (Monday to Friday)
+  const workingDays = parseWorkingDays(v.workingDays)
+  if (workingDays) out.workingDays = workingDays
+  return out
 }
 
 function parseDay(v: unknown): DayEntry | null {

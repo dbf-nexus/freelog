@@ -17,11 +17,6 @@ export function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate()
 }
 
-export function isWeekend(year: number, month: number, day: number): boolean {
-  const dow = new Date(year, month, day).getDay()
-  return dow === 0 || dow === 6
-}
-
 export function isToday(year: number, month: number, day: number): boolean {
   const now = new Date()
   return now.getFullYear() === year && now.getMonth() === month && now.getDate() === day

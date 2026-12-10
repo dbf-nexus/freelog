@@ -2,6 +2,7 @@
 import { calcTimeHours } from '../hooks/useCalculations'
 import { countWorkingDaysRemaining } from '../hooks/useCalculations'
 import { getDaysInMonth } from '../utils/dateUtils'
+import { workingDaysOf } from '../utils/workingDays'
 import { InfoIcon } from './Tooltip'
 
 interface Props {
@@ -24,7 +25,7 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
   totalLogged = Math.round(totalLogged * 100) / 100
 
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workingDaysLeft = countWorkingDaysRemaining(year, month, monthData)
+  const workingDaysLeft = countWorkingDaysRemaining(year, month, workingDaysOf(settings), monthData)
   const avgNeeded = workingDaysLeft > 0 ? remaining / workingDaysLeft : 0
   const avgRounded = Math.round(avgNeeded * 10) / 10
 
@@ -55,7 +56,7 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
       value: String(workingDaysLeft),
       accent: false,
       warn: false,
-      hint: 'Mon–Fri from today, minus days off',
+      hint: 'Working days from today, minus days off',
     },
     {
       label: 'Avg hrs/day needed',

@@ -2,7 +2,8 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
-import { getDayName, isWeekend, isToday } from '../utils/dateUtils'
+import { getDayName, isToday } from '../utils/dateUtils'
+import { isWorkingDay } from '../utils/workingDays'
 import { DAY_TYPE_LABEL, dayTypeOf, withDayType } from '../utils/dayType'
 import Tooltip from './Tooltip'
 
@@ -11,6 +12,7 @@ interface Props {
   month: number
   day: number
   shifts: 1 | 2 | 3
+  workingDays: readonly number[]
   entry: DayEntry
   favouriteActivities: Activity[]
   onChange: (entry: DayEntry) => void
@@ -21,12 +23,13 @@ export default function DayRow({
   month,
   day,
   shifts,
+  workingDays,
   entry,
   favouriteActivities,
   onChange,
 }: Props) {
-  const weekend = isWeekend(year, month, day)
-  // A holiday or a day off looks like a weekend row; Saturday and Sunday cannot be marked.
+  const weekend = !isWorkingDay(workingDays, year, month, day)
+  // A holiday or a day off looks like a weekend row; a non-working day cannot be marked.
   const mark = weekend ? undefined : dayTypeOf(entry)
   const offDay = weekend || mark !== undefined
   const today = isToday(year, month, day)
@@ -240,8 +243,8 @@ export default function DayRow({
       {/* Activity columns */}
       {favouriteActivities.map(act => {
         const value = entry.activityHours[act.id] || 0
-        if (mark) {
-          // A marked day keeps its hours: shown as text, changed by setting it back to Working day
+        if (offDay) {
+          // A marked or non-working day keeps its hours: shown as text, changed by making it a working day again
           return (
             <td key={act.id} className={`${cellPad} text-xs font-mono text-center`}>
               {value > 0 ? value.toFixed(2) : ''}
@@ -250,17 +253,15 @@ export default function DayRow({
         }
         return (
           <td key={act.id} className={cellPad}>
-            {!weekend && (
-              <input
-                type="number"
-                min={0}
-                step={0.25}
-                value={entry.activityHours[act.id] || ''}
-                onChange={e => updateActivity(act.id, e.target.value)}
-                placeholder="0"
-                className={inputClass}
-              />
-            )}
+            <input
+              type="number"
+              min={0}
+              step={0.25}
+              value={entry.activityHours[act.id] || ''}
+              onChange={e => updateActivity(act.id, e.target.value)}
+              placeholder="0"
+              className={inputClass}
+            />
           </td>
         )
       })}

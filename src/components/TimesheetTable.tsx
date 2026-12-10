@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { Settings, MonthData, Activity, DayEntry, TimeBlock } from '../types'
 import { getDaysInMonth } from '../utils/dateUtils'
+import { workingDaysOf } from '../utils/workingDays'
 import DayRow from './DayRow'
 import TotalRow from './TotalRow'
 import { InfoIcon } from './Tooltip'
@@ -33,6 +34,7 @@ export default function TimesheetTable({
   const daysInMonth = getDaysInMonth(year, month)
   const monthData = data[month] ?? {}
   const shifts = settings.shifts
+  const workingDays = workingDaysOf(settings)
 
   return (
     <div className="overflow-x-auto px-4">
@@ -112,6 +114,7 @@ export default function TimesheetTable({
                 month={month}
                 day={day}
                 shifts={shifts}
+                workingDays={workingDays}
                 entry={normalizedEntry}
                 favouriteActivities={favouriteActivities}
                 onChange={updated => onDayChange(month, day, updated)}
