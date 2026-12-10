@@ -1,8 +1,8 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { Settings, Activity, MonthData, MonthFavourites } from '../types'
 import { getMonthName } from '../utils/dateUtils'
-import { triggerBackupDownload } from '../utils/backup'
+import { triggerBackupDownload, parseBackup, type ParsedBackup } from '../utils/backup'
 import { InfoIcon } from './Tooltip'
 
 const COLOUR_PRESETS = [
@@ -37,12 +37,6 @@ export default function SettingsPanel({
   const [nameInput, setNameInput] = useState(settings.name)
   const [companyInput, setCompanyInput] = useState(settings.company)
 
-  // Sync when settings change externally
-  useEffect(() => {
-    setNameInput(settings.name)
-    setCompanyInput(settings.company)
-  }, [settings.name, settings.company])
-
   // Activities
   const [newActivityLabel, setNewActivityLabel] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -59,6 +53,7 @@ export default function SettingsPanel({
   // Restore
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [restoreError, setRestoreError] = useState('')
+  const [pendingRestore, setPendingRestore] = useState<{ fileName: string; value: Extract<ParsedBackup, { ok: true }>['value'] } | null>(null)
 
   const backdropRef = useRef<HTMLDivElement>(null)
 
@@ -169,30 +164,37 @@ export default function SettingsPanel({
     setRestoreError('')
     const file = e.target.files?.[0]
     if (!file) return
+    const fileName = file.name
     const reader = new FileReader()
     reader.onload = () => {
+      let json: unknown
       try {
-        const parsed = JSON.parse(reader.result as string)
-        if (!parsed.freelog_settings || typeof parsed.freelog_settings !== 'object') {
-          setRestoreError('Invalid backup file — missing settings.')
-          return
-        }
-        if (!parsed.freelog_settings.name || !parsed.freelog_settings.activities) {
-          setRestoreError('Invalid backup file — corrupted settings data.')
-          return
-        }
-        localStorage.setItem('freelog_settings', JSON.stringify(parsed.freelog_settings))
-        localStorage.setItem('freelog_data', JSON.stringify(parsed.freelog_data ?? {}))
-        localStorage.setItem('freelog_favourites', JSON.stringify(parsed.freelog_favourites ?? {}))
-        onToast('Data restored — reloading...')
-        setTimeout(() => window.location.reload(), 1000)
+        json = JSON.parse(reader.result as string)
       } catch {
-        setRestoreError('Invalid JSON file.')
+        setRestoreError('This file is not a Freelog backup.')
+        return
       }
+      const result = parseBackup(json)
+      if (!result.ok) {
+        setRestoreError(result.error)
+        return
+      }
+      setPendingRestore({ fileName, value: result.value })
     }
     reader.readAsText(file)
     // Reset input so same file can be selected again
     e.target.value = ''
+  }
+
+  const confirmRestore = () => {
+    if (!pendingRestore) return
+    const { value } = pendingRestore
+    localStorage.setItem('freelog_settings', JSON.stringify(value.freelog_settings))
+    localStorage.setItem('freelog_data', JSON.stringify(value.freelog_data))
+    localStorage.setItem('freelog_favourites', JSON.stringify(value.freelog_favourites))
+    setPendingRestore(null)
+    onToast('Data restored, reloading...')
+    setTimeout(() => window.location.reload(), 1000)
   }
 
   // --- Data: Reset ---
@@ -229,7 +231,7 @@ export default function SettingsPanel({
         </div>
 
         <div className="px-5 py-5 space-y-8">
-          {/* Section 1 — Profile */}
+          {/* Section 1 - Profile */}
           <section>
             <h3 className={sectionTitle}>Profile</h3>
             <div className="space-y-3">
@@ -265,7 +267,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 2 — Timesheet */}
+          {/* Section 2 - Timesheet */}
           <section>
             <h3 className={sectionTitle}>Timesheet</h3>
             <div className="space-y-4">
@@ -293,7 +295,7 @@ export default function SettingsPanel({
               <div>
                 <label className="text-labels text-xs mb-2 flex items-center gap-1.5">
                   Shifts per day
-                  <InfoIcon text="A shift is one continuous block of work — most people work 1 or 2 per day" position="right" />
+                  <InfoIcon text="A shift is one continuous block of work, most people work 1 or 2 per day" position="right" />
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {([1, 2, 3] as const).map(n => (
@@ -330,7 +332,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 3 — Activities */}
+          {/* Section 3 - Activities */}
           <section>
             <h3 className={sectionTitle}>Activities ({settings.activities.length}/12)</h3>
             <div className="space-y-2 mb-3">
@@ -430,7 +432,7 @@ export default function SettingsPanel({
             )}
           </section>
 
-          {/* Section 4 — Monthly Favourites */}
+          {/* Section 4 - Monthly Favourites */}
           <section>
             <h3 className={sectionTitle}>Monthly Favourites</h3>
             <p className="text-labels text-xs mb-3">
@@ -479,7 +481,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 5 — Data */}
+          {/* Section 5 - Data */}
           <section>
             <h3 className={sectionTitle}>Data</h3>
             <div className="space-y-3">
@@ -543,6 +545,33 @@ export default function SettingsPanel({
           </section>
         </div>
       </div>
+
+      {/* Restore confirmation modal */}
+      {pendingRestore && (
+        <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center px-4">
+          <div className="bg-canvas border border-surface-elevated rounded-xl p-6 w-full max-w-sm space-y-4">
+            <h3 className="text-white text-lg font-semibold">Replace your data?</h3>
+            <p className="text-body-text text-sm">
+              This replaces everything Freelog has saved in this browser with the backup{' '}
+              {pendingRestore.fileName}. Your current data cannot be recovered unless you exported a backup first.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setPendingRestore(null)}
+                className="flex-1 px-4 py-2 rounded-lg border border-surface-elevated text-body-text text-sm hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmRestore}
+                className="flex-1 px-4 py-2 rounded-lg bg-rose text-white text-sm font-semibold transition-colors"
+              >
+                Replace data
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Reset confirmation modal */}
       {showResetModal && (

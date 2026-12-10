@@ -1,0 +1,209 @@
+import { describe, it, expect } from 'vitest'
+import { parseBackup } from './backup'
+
+const settings = () => ({
+  name: 'Ali Test',
+  company: 'Acme',
+  year: 2026,
+  monthlyTarget: 160,
+  shifts: 2,
+  activities: [
+    { id: 'a1', label: 'Design', colour: '#e8c547' },
+    { id: 'a2', label: 'Review', colour: '#3b82f6' },
+  ],
+})
+
+const day = () => ({
+  timeBlocks: [
+    { start: '09:00', end: '12:00' },
+    { start: '13:00', end: '17:30' },
+  ],
+  breakMinutes: 30,
+  activityHours: { a1: 4, a2: 3.5 },
+})
+
+// Exactly the shape triggerBackupDownload writes
+const backup = () => ({
+  freelog_settings: settings(),
+  freelog_data: { 0: { 5: day(), 6: day() }, 11: { 31: day() } },
+  freelog_favourites: { 0: ['a1', 'a2'], 11: ['a1'] },
+})
+
+// Round trip through JSON, as the app does
+const roundTrip = (v: unknown) => JSON.parse(JSON.stringify(v))
+
+function failsWith(raw: unknown, error?: string) {
+  const r = parseBackup(roundTrip(raw))
+  expect(r.ok).toBe(false)
+  if (!r.ok && error) expect(r.error).toBe(error)
+}
+
+const SETTINGS_DAMAGED = "This backup's settings are damaged."
+const DATA_DAMAGED = "This backup's timesheet data is damaged."
+
+describe('parseBackup, valid files', () => {
+  it('accepts a backup as the app writes it', () => {
+    const r = parseBackup(roundTrip(backup()))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value.freelog_settings).toEqual(settings())
+      expect(r.value.freelog_data).toEqual(roundTrip(backup().freelog_data))
+      expect(r.value.freelog_favourites).toEqual(roundTrip(backup().freelog_favourites))
+    }
+  })
+  it('accepts a backup with only settings', () => {
+    const r = parseBackup({ freelog_settings: settings() })
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value.freelog_data).toEqual({})
+      expect(r.value.freelog_favourites).toEqual({})
+    }
+  })
+  it('accepts null data and favourites', () => {
+    const r = parseBackup({ freelog_settings: settings(), freelog_data: null, freelog_favourites: null })
+    expect(r.ok).toBe(true)
+  })
+  it('turns a missing company into an empty string', () => {
+    const s: Record<string, unknown> = settings()
+    delete s.company
+    const r = parseBackup({ freelog_settings: s })
+    expect(r.ok && r.value.freelog_settings.company).toBe('')
+  })
+  it('accepts an activity hour of 30 and breakMinutes of 2000', () => {
+    const d = day()
+    d.breakMinutes = 2000
+    d.activityHours.a1 = 30
+    expect(parseBackup(roundTrip({ ...backup(), freelog_data: { 3: { 4: d } } })).ok).toBe(true)
+  })
+  it('turns a null activity hour into 0', () => {
+    const d: Record<string, unknown> = day()
+    d.activityHours = { a1: null }
+    const r = parseBackup(roundTrip({ ...backup(), freelog_data: { 3: { 4: d } } }))
+    expect(r.ok && r.value.freelog_data[3][4].activityHours.a1).toBe(0)
+  })
+  it('accepts empty time strings', () => {
+    const d = day()
+    d.timeBlocks = [{ start: '', end: '' }]
+    expect(parseBackup(roundTrip({ ...backup(), freelog_data: { 3: { 4: d } } })).ok).toBe(true)
+  })
+  it('ignores unknown extra keys and does not write them back', () => {
+    const raw = {
+      ...backup(),
+      extra: 1,
+      freelog_settings: { ...settings(), theme: 'x', activities: [{ id: 'a', label: 'A', colour: '#fff', zzz: 1 }] },
+      freelog_data: { 0: { 5: { ...day(), note: 'x' } } },
+    }
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value).not.toHaveProperty('extra')
+      expect(r.value.freelog_settings).not.toHaveProperty('theme')
+      expect(r.value.freelog_settings.activities[0]).not.toHaveProperty('zzz')
+      expect(r.value.freelog_data[0][5]).not.toHaveProperty('note')
+    }
+  })
+})
+
+describe('parseBackup, settings', () => {
+  it('rejects missing settings', () => failsWith({ freelog_data: {} }, 'This backup has no settings.'))
+  const bad: [string, (s: Record<string, unknown>) => void][] = [
+    ['name missing', s => delete s.name],
+    ['name empty', s => (s.name = '   ')],
+    ['name not a string', s => (s.name = 5)],
+    ['company not a string', s => (s.company = 5)],
+    ['year missing', s => delete s.year],
+    ['year as string', s => (s.year = '2026')],
+    ['year 1999', s => (s.year = 1999)],
+    ['year 2101', s => (s.year = 2101)],
+    ['year not an integer', s => (s.year = 2026.5)],
+    ['monthlyTarget missing', s => delete s.monthlyTarget],
+    ['monthlyTarget 9', s => (s.monthlyTarget = 9)],
+    ['monthlyTarget 401', s => (s.monthlyTarget = 401)],
+    ['shifts missing', s => delete s.shifts],
+    ['shifts 4', s => (s.shifts = 4)],
+    ['shifts 0', s => (s.shifts = 0)],
+    ['activities missing', s => delete s.activities],
+    ['activities not an array', s => (s.activities = {})],
+    ['13 activities', s => (s.activities = Array.from({ length: 13 }, (_, i) => ({ id: `i${i}`, label: 'L', colour: '#fff' })))],
+    ['activity without id', s => (s.activities = [{ label: 'L' }])],
+    ['activity label not a string', s => (s.activities = [{ id: 'a', label: 3 }])],
+    ['activity colour not a string', s => (s.activities = [{ id: 'a', label: 'L', colour: 3 }])],
+  ]
+  for (const [title, mutate] of bad) {
+    it(`rejects: ${title}`, () => {
+      const s: Record<string, unknown> = settings()
+      mutate(s)
+      failsWith({ freelog_settings: s }, SETTINGS_DAMAGED)
+    })
+  }
+  it('accepts 12 activities and an activity without colour', () => {
+    const s = settings()
+    s.activities = Array.from({ length: 12 }, (_, i) => ({ id: `i${i}`, label: 'L' })) as never
+    expect(parseBackup({ freelog_settings: s }).ok).toBe(true)
+  })
+})
+
+describe('parseBackup, data', () => {
+  const withDay = (d: unknown) => ({ freelog_settings: settings(), freelog_data: { 3: { 4: d } } })
+  it('rejects month key 12', () => failsWith({ freelog_settings: settings(), freelog_data: { 12: { 1: day() } } }, DATA_DAMAGED))
+  it('rejects day key 0', () => failsWith({ freelog_settings: settings(), freelog_data: { 0: { 0: day() } } }, DATA_DAMAGED))
+  it('rejects day key 32', () => failsWith({ freelog_settings: settings(), freelog_data: { 0: { 32: day() } } }, DATA_DAMAGED))
+  it('rejects a time of 25:00', () => {
+    const d = day()
+    d.timeBlocks[0].start = '25:00'
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects a time of <b>', () => {
+    const d = day()
+    d.timeBlocks[0].end = '<b>'
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects an image tag with an onerror handler as a time', () => {
+    const d = day()
+    d.timeBlocks[0].start = '<img src=x onerror=alert(1)>'
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects more than 3 time blocks', () => {
+    const d = day()
+    d.timeBlocks = Array.from({ length: 4 }, () => ({ start: '', end: '' }))
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects breakMinutes as a string', () => {
+    const d: Record<string, unknown> = day()
+    d.breakMinutes = '30'
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects negative breakMinutes', () => {
+    const d = day()
+    d.breakMinutes = -1
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects an activity hour of -1', () => {
+    const d = day()
+    d.activityHours.a1 = -1
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects an activity hour as a string', () => {
+    const d: Record<string, unknown> = day()
+    d.activityHours = { a1: '3' }
+    failsWith(withDay(d), DATA_DAMAGED)
+  })
+  it('rejects data that is not an object', () => failsWith({ freelog_settings: settings(), freelog_data: [] }, DATA_DAMAGED))
+})
+
+describe('parseBackup, favourites', () => {
+  it('rejects a number in a favourites array', () =>
+    failsWith({ freelog_settings: settings(), freelog_favourites: { 0: ['a', 1] } }, DATA_DAMAGED))
+  it('rejects favourites month key 12', () =>
+    failsWith({ freelog_settings: settings(), freelog_favourites: { 12: [] } }, DATA_DAMAGED))
+  it('rejects favourites that are not an object', () =>
+    failsWith({ freelog_settings: settings(), freelog_favourites: 'x' }, DATA_DAMAGED))
+})
+
+describe('parseBackup, not a backup', () => {
+  const msg = 'This file is not a Freelog backup.'
+  it('rejects null', () => failsWith(null, msg))
+  it('rejects an array', () => failsWith([], msg))
+  it('rejects a string', () => failsWith('hello', msg))
+  it('rejects a number', () => failsWith(5, msg))
+})

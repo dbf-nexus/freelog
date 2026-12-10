@@ -29,7 +29,7 @@ function App() {
     [addToast],
   )
 
-  // Backup reminder — once per session on mount
+  // Backup reminder - once per session on mount
   useEffect(() => {
     if (backupChecked.current || !settings) return
     backupChecked.current = true
@@ -51,14 +51,14 @@ function App() {
     if (autoEnabled && isMonday && !alreadyRanToday) {
       triggerBackupDownload()
       localStorage.setItem('freelog_auto_backup_ran', today.toDateString())
-      addToast('Auto-backup downloaded — Monday backup complete.')
+      addToast('Auto-backup downloaded. Monday backup complete.')
       return
     }
 
     if (daysAgo < 0 || daysAgo >= 7) {
       const msg = daysAgo < 0
-        ? 'Back up your data — you\'ve never backed up.'
-        : `Back up your data — last backup was ${daysAgo} days ago.`
+        ? 'Back up your data. You\'ve never backed up.'
+        : `Back up your data. Last backup was ${daysAgo} days ago.`
       // Small delay so it doesn't flash immediately
       setTimeout(() => {
         addToast(msg, {
@@ -75,7 +75,7 @@ function App() {
     }
   }, [settings, addToast])
 
-  // Prefill from marketing page trial — runs once on first mount after settings load
+  // Prefill from marketing page trial - runs once on first mount after settings load
   useEffect(() => {
     if (prefillHandled.current || !settings) return
     const params = new URLSearchParams(window.location.search)

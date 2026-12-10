@@ -64,7 +64,7 @@ export default function TimesheetTable({
             <th className="px-2 py-2 text-center text-[10px] text-eyebrows uppercase tracking-wider font-medium">
               <span className="inline-flex items-center gap-1 justify-center">
                 Break
-                <InfoIcon text="Total break time in minutes — e.g. 30 for a half-hour lunch" />
+                <InfoIcon text="Total break time in minutes, e.g. 30 for a half-hour lunch" />
               </span>
             </th>
             <th className="px-2 py-2 text-center text-[10px] text-gold-solid uppercase tracking-wider font-semibold">
@@ -89,7 +89,7 @@ export default function TimesheetTable({
             <th className="px-2 py-2 text-center text-[10px] text-gold-solid uppercase tracking-wider font-semibold">
               <span className="inline-flex items-center gap-1 justify-center">
                 Activity Total
-                <InfoIcon text="Sum of all your activity hours. Should match Total Hours — any difference is flagged." />
+                <InfoIcon text="Sum of all your activity hours. Should match Total Hours. Any difference is flagged." />
               </span>
             </th>
           </tr>

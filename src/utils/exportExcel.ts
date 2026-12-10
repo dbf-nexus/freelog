@@ -21,10 +21,10 @@ export function exportExcel(
 
     // Header rows
     const title = settings.company
-      ? `Freelog — ${settings.name} — ${settings.company}`
-      : `Freelog — ${settings.name}`
+      ? `Freelog: ${settings.name}, ${settings.company}`
+      : `Freelog: ${settings.name}`
     rows.push([title])
-    rows.push([`${monthName} ${settings.year} — Goal: ${settings.monthlyTarget}h`])
+    rows.push([`${monthName} ${settings.year}, Goal: ${settings.monthlyTarget}h`])
     rows.push([]) // blank row
 
     // Column headers
