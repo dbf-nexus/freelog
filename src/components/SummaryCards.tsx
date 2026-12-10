@@ -24,7 +24,7 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
   totalLogged = Math.round(totalLogged * 100) / 100
 
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workingDaysLeft = countWorkingDaysRemaining(year, month)
+  const workingDaysLeft = countWorkingDaysRemaining(year, month, monthData)
   const avgNeeded = workingDaysLeft > 0 ? remaining / workingDaysLeft : 0
   const avgRounded = Math.round(avgNeeded * 10) / 10
 
@@ -55,7 +55,7 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
       value: String(workingDaysLeft),
       accent: false,
       warn: false,
-      hint: 'Mon–Fri from today',
+      hint: 'Mon–Fri from today, minus days off',
     },
     {
       label: 'Avg hrs/day needed',
