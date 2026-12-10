@@ -109,7 +109,7 @@ export default function DayRow({
           )}
         </span>
         {discrepancy && (
-          <span className="mobile-hint">Hours don't match — check activities</span>
+          <span className="mobile-hint">Hours don't match. Check activities</span>
         )}
       </td>
 

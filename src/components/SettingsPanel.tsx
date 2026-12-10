@@ -231,7 +231,7 @@ export default function SettingsPanel({
         </div>
 
         <div className="px-5 py-5 space-y-8">
-          {/* Section 1 — Profile */}
+          {/* Section 1 - Profile */}
           <section>
             <h3 className={sectionTitle}>Profile</h3>
             <div className="space-y-3">
@@ -267,7 +267,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 2 — Timesheet */}
+          {/* Section 2 - Timesheet */}
           <section>
             <h3 className={sectionTitle}>Timesheet</h3>
             <div className="space-y-4">
@@ -295,7 +295,7 @@ export default function SettingsPanel({
               <div>
                 <label className="text-labels text-xs mb-2 flex items-center gap-1.5">
                   Shifts per day
-                  <InfoIcon text="A shift is one continuous block of work — most people work 1 or 2 per day" position="right" />
+                  <InfoIcon text="A shift is one continuous block of work, most people work 1 or 2 per day" position="right" />
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {([1, 2, 3] as const).map(n => (
@@ -332,7 +332,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 3 — Activities */}
+          {/* Section 3 - Activities */}
           <section>
             <h3 className={sectionTitle}>Activities ({settings.activities.length}/12)</h3>
             <div className="space-y-2 mb-3">
@@ -432,7 +432,7 @@ export default function SettingsPanel({
             )}
           </section>
 
-          {/* Section 4 — Monthly Favourites */}
+          {/* Section 4 - Monthly Favourites */}
           <section>
             <h3 className={sectionTitle}>Monthly Favourites</h3>
             <p className="text-labels text-xs mb-3">
@@ -481,7 +481,7 @@ export default function SettingsPanel({
             </div>
           </section>
 
-          {/* Section 5 — Data */}
+          {/* Section 5 - Data */}
           <section>
             <h3 className={sectionTitle}>Data</h3>
             <div className="space-y-3">
