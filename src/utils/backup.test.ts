@@ -207,3 +207,51 @@ describe('parseBackup, not a backup', () => {
   it('rejects a string', () => failsWith('hello', msg))
   it('rejects a number', () => failsWith(5, msg))
 })
+
+describe('parseBackup, freelog_data_years (v1.2.0)', () => {
+  const withYears = (years: unknown) => ({ ...backup(), freelog_data_years: years })
+
+  it('reads a backup as F01 triggerBackupDownload wrote it (no freelog_data_years) with {}', () => {
+    const raw = backup()
+    expect(raw).not.toHaveProperty('freelog_data_years')
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value.freelog_data_years).toEqual({})
+      expect(r.value.freelog_data).toEqual(roundTrip(backup().freelog_data))
+    }
+  })
+  it('reads null as {}', () => {
+    const r = parseBackup(roundTrip(withYears(null)))
+    expect(r.ok && r.value.freelog_data_years).toEqual({})
+  })
+  it('accepts base year 2026 with "2027" in freelog_data_years', () => {
+    const years = { 2027: { 0: { 4: day() } } }
+    const r = parseBackup(roundTrip(withYears(years)))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value.freelog_data_years).toEqual(roundTrip(years))
+      expect(r.value.freelog_data).toEqual(roundTrip(backup().freelog_data))
+    }
+  })
+  it('accepts the ends of the range, 2000 and 2100', () => {
+    expect(parseBackup(roundTrip(withYears({ 2000: {}, 2100: { 11: { 31: day() } } }))).ok).toBe(true)
+  })
+  it('rejects "2026" inside freelog_data_years with base year 2026', () =>
+    failsWith(withYears({ 2026: { 0: { 4: day() } } }), DATA_DAMAGED))
+  it('rejects year key "27"', () => failsWith(withYears({ 27: { 0: { 4: day() } } }), DATA_DAMAGED))
+  it('rejects year key "2101"', () => failsWith(withYears({ 2101: { 0: { 4: day() } } }), DATA_DAMAGED))
+  it('rejects year key "1999"', () => failsWith(withYears({ 1999: {} }), DATA_DAMAGED))
+  it('rejects year key "abc"', () => failsWith(withYears({ abc: {} }), DATA_DAMAGED))
+  it('rejects a damaged day inside a year', () => {
+    const d = day()
+    d.timeBlocks[0].start = '25:00'
+    failsWith(withYears({ 2027: { 0: { 4: d } } }), DATA_DAMAGED)
+  })
+  it('rejects month key 12 inside a year', () => failsWith(withYears({ 2027: { 12: { 1: day() } } }), DATA_DAMAGED))
+  it('rejects a year whose value is not an object', () => {
+    failsWith(withYears({ 2027: null }), DATA_DAMAGED)
+    failsWith(withYears({ 2027: [] }), DATA_DAMAGED)
+  })
+  it('rejects freelog_data_years that is not an object', () => failsWith(withYears([]), DATA_DAMAGED))
+})
