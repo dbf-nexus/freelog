@@ -11,6 +11,7 @@ import {
   activityHasHours,
   yearRange,
   clampYear,
+  isDataKey,
   type YearStorage,
 } from './yearStore'
 
@@ -302,5 +303,15 @@ describe('yearStore, the year range', () => {
     const r = yearRange([2026], new Date(2150, 0, 1))
     expect(r).toEqual({ min: 2026, max: 2100 })
     expect(clampYear(2150, r)).toBe(2100)
+  })
+})
+
+describe('yearStore, isDataKey', () => {
+  it('matches the two data keys and a cleared storage', () => {
+    expect(isDataKey('freelog_data')).toBe(true)
+    expect(isDataKey('freelog_data_years')).toBe(true)
+    expect(isDataKey(null)).toBe(true)
+    expect(isDataKey('freelog_settings')).toBe(false)
+    expect(isDataKey('freelog_data_yearsX')).toBe(false)
   })
 })

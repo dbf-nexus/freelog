@@ -117,6 +117,11 @@ export function replaceAll(storage: YearStorage, data: MonthData, years: YearsDa
   else storage.removeItem(YEARS_KEY)
 }
 
+/** True for a storage key that holds timesheet data (for `storage` events from other tabs). */
+export function isDataKey(key: string | null): boolean {
+  return key === null || key === DATA_KEY || key === YEARS_KEY
+}
+
 export function clearAll(storage: YearStorage): void {
   storage.removeItem(DATA_KEY)
   storage.removeItem(YEARS_KEY)
