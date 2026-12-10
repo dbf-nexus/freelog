@@ -316,3 +316,55 @@ describe('parseBackup, dayType (v1.4.0)', () => {
     }
   })
 })
+
+describe('parseBackup, workingDays (v1.5.0)', () => {
+  const withWorkingDays = (workingDays: unknown) => ({
+    ...backup(),
+    freelog_settings: { ...settings(), workingDays },
+  })
+  const restoredSettings = (raw: unknown) => {
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    return r.ok ? (r.value.freelog_settings as unknown as Record<string, unknown>) : {}
+  }
+
+  it('restores workingDays [0,1,2,3,4]', () => {
+    expect(restoredSettings(withWorkingDays([0, 1, 2, 3, 4]))).toEqual({ ...settings(), workingDays: [0, 1, 2, 3, 4] })
+  })
+  it('restores [4,0,1] as [0,1,4]', () => {
+    expect(restoredSettings(withWorkingDays([4, 0, 1])).workingDays).toEqual([0, 1, 4])
+  })
+  it('restores the settings without the key for []', () => {
+    const s = restoredSettings(withWorkingDays([]))
+    expect(s).toEqual(settings())
+    expect('workingDays' in s).toBe(false)
+  })
+  it('restores the settings without the key for [9]', () => {
+    const s = restoredSettings(withWorkingDays([9]))
+    expect(s).toEqual(settings())
+    expect('workingDays' in s).toBe(false)
+  })
+  it("restores the settings without the key for 'x'", () => {
+    const s = restoredSettings(withWorkingDays('x'))
+    expect(s).toEqual(settings())
+    expect('workingDays' in s).toBe(false)
+  })
+  it('a backup made before this change restores to exactly the same object as before', () => {
+    // The object parseBackup returned for this file on v1.4.0, written out by hand
+    const before = {
+      freelog_settings: settings(),
+      freelog_data: {
+        0: { 5: day(), 6: day() },
+        11: { 31: day() },
+      },
+      freelog_favourites: { 0: ['a1', 'a2'], 11: ['a1'] },
+      freelog_data_years: {},
+    }
+    const r = parseBackup(roundTrip(backup()))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value).toStrictEqual(roundTrip(before))
+      expect('workingDays' in r.value.freelog_settings).toBe(false)
+    }
+  })
+})
