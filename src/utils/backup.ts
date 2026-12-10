@@ -1,3 +1,107 @@
+import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '../types'
+
+export type ParsedBackup =
+  | { ok: true; value: { freelog_settings: Settings; freelog_data: MonthData; freelog_favourites: MonthFavourites } }
+  | { ok: false; error: string }
+
+const MONTH_KEY = /^(?:\d|1[01])$/
+const DAY_KEY = /^(?:[1-9]|[12]\d|3[01])$/
+const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+
+type Obj = Record<string, unknown>
+
+function isObj(v: unknown): v is Obj {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function isNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v)
+}
+
+function parseSettings(v: unknown): Settings | null {
+  if (!isObj(v)) return null
+  const { name, company, year, monthlyTarget, shifts, activities } = v
+  if (typeof name !== 'string' || name.trim().length < 1) return null
+  if (company !== undefined && typeof company !== 'string') return null
+  if (!isNum(year) || !Number.isInteger(year) || year < 2000 || year > 2100) return null
+  if (!isNum(monthlyTarget) || monthlyTarget < 10 || monthlyTarget > 400) return null
+  if (shifts !== 1 && shifts !== 2 && shifts !== 3) return null
+  if (!Array.isArray(activities) || activities.length > 12) return null
+  const acts: Activity[] = []
+  for (const a of activities) {
+    if (!isObj(a) || typeof a.id !== 'string' || typeof a.label !== 'string') return null
+    if (a.colour !== undefined && typeof a.colour !== 'string') return null
+    const act = { id: a.id, label: a.label } as Activity
+    if (typeof a.colour === 'string') act.colour = a.colour
+    acts.push(act)
+  }
+  return { name, company: company ?? '', year, monthlyTarget, shifts, activities: acts }
+}
+
+function parseDay(v: unknown): DayEntry | null {
+  if (!isObj(v)) return null
+  const { timeBlocks, breakMinutes, activityHours } = v
+  if (!Array.isArray(timeBlocks) || timeBlocks.length > 3) return null
+  const blocks = []
+  for (const b of timeBlocks) {
+    if (!isObj(b) || typeof b.start !== 'string' || typeof b.end !== 'string') return null
+    if ((b.start !== '' && !TIME.test(b.start)) || (b.end !== '' && !TIME.test(b.end))) return null
+    blocks.push({ start: b.start, end: b.end })
+  }
+  if (!isNum(breakMinutes) || breakMinutes < 0) return null
+  if (!isObj(activityHours)) return null
+  const hours: Record<string, number> = {}
+  for (const [k, h] of Object.entries(activityHours)) {
+    if (h === null) hours[k] = 0
+    else if (isNum(h) && h >= 0) hours[k] = h
+    else return null
+  }
+  return { timeBlocks: blocks, breakMinutes, activityHours: hours }
+}
+
+function parseData(v: unknown): MonthData | null {
+  if (v === undefined || v === null) return {}
+  if (!isObj(v)) return null
+  const out: Record<string, Record<string, DayEntry>> = {}
+  for (const [m, days] of Object.entries(v)) {
+    if (!MONTH_KEY.test(m) || !isObj(days)) return null
+    const monthOut: Record<string, DayEntry> = {}
+    for (const [d, day] of Object.entries(days)) {
+      if (!DAY_KEY.test(d)) return null
+      const entry = parseDay(day)
+      if (!entry) return null
+      monthOut[d] = entry
+    }
+    out[m] = monthOut
+  }
+  return out as unknown as MonthData
+}
+
+function parseFavourites(v: unknown): MonthFavourites | null {
+  if (v === undefined || v === null) return {}
+  if (!isObj(v)) return null
+  const out: Record<string, string[]> = {}
+  for (const [m, ids] of Object.entries(v)) {
+    if (!MONTH_KEY.test(m) || !Array.isArray(ids) || !ids.every(i => typeof i === 'string')) return null
+    out[m] = [...ids]
+  }
+  return out as unknown as MonthFavourites
+}
+
+/** Strictly checks a parsed backup file. Returns clean copies of the three stored values. */
+export function parseBackup(raw: unknown): ParsedBackup {
+  if (!isObj(raw)) return { ok: false, error: 'This file is not a Freelog backup.' }
+  if (raw.freelog_settings === undefined || raw.freelog_settings === null) {
+    return { ok: false, error: 'This backup has no settings.' }
+  }
+  const settings = parseSettings(raw.freelog_settings)
+  if (!settings) return { ok: false, error: "This backup's settings are damaged." }
+  const data = parseData(raw.freelog_data)
+  const favourites = parseFavourites(raw.freelog_favourites)
+  if (!data || !favourites) return { ok: false, error: "This backup's timesheet data is damaged." }
+  return { ok: true, value: { freelog_settings: settings, freelog_data: data, freelog_favourites: favourites } }
+}
+
 export function triggerBackupDownload() {
   const backup = {
     freelog_settings: JSON.parse(localStorage.getItem('freelog_settings') || 'null'),
