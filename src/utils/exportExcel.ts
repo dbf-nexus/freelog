@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx-js-style'
 import type { Settings, MonthData, MonthFavourites } from '../types'
 import { getDaysInMonth, getDayName, getMonthName, isWeekend } from './dateUtils'
 import { calcTimeHours, calcActivityTotal } from '../hooks/useCalculations'
+import { DAY_TYPE_LABEL, dayTypeOf } from './dayType'
 
 export function exportExcel(
   settings: Settings,
@@ -49,8 +50,10 @@ export function exportExcel(
 
     for (let d = 1; d <= daysInMonth; d++) {
       const weekend = isWeekend(year, m, d)
-      const dayName = getDayName(year, m, d)
       const entry = monthData[d]
+      // A marked weekday names the mark in the Day column
+      const mark = weekend ? undefined : dayTypeOf(entry)
+      const dayName = mark ? `${getDayName(year, m, d)} (${DAY_TYPE_LABEL[mark]})` : getDayName(year, m, d)
 
       if (weekend || !entry) {
         const row: (string | number)[] = [d, dayName]
