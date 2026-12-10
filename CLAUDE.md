@@ -1,6 +1,6 @@
 # Freelog
 
-Freelog is a free monthly timesheet app for freelancers (https://freelog.dbf-nexus.com). There is no account and no backend. All data lives in the browser's `localStorage` under `freelog_settings`, `freelog_data`, `freelog_data_years` and `freelog_favourites` (plus `freelog_backup_date`, `freelog_auto_backup_enabled` and `freelog_counted_day`).
+Freelog is a free monthly timesheet app for freelancers (https://freelog.dbf-nexus.com). There is no account and no backend. All data lives in the browser's `localStorage` under `freelog_settings`, `freelog_data`, `freelog_data_years` and `freelog_favourites` (plus `freelog_backup_date`, `freelog_auto_backup_enabled`, `freelog_counted_day` and `freelog_seen_version`).
 
 `settings.year` is the base year and is never changed. `freelog_data` holds the base year; `freelog_data_years` holds every other year. All reads and writes of timesheet data go through `src/utils/yearStore.ts`.
 
@@ -16,3 +16,4 @@ Freelog is a free monthly timesheet app for freelancers (https://freelog.dbf-nex
 - No em dashes in any file (`package-lock.json` excepted).
 - The version in `package.json` is the one shown in the footer. A brief that changes what users see raises the version: minor for a new feature, patch for a fix or an improvement. An internal-only change does not.
 - Usage counting goes through `src/utils/usage.ts`. An Umami event never carries data: no names, companies, activities, hours, dates of entries or query strings.
+- A brief that raises the minor version adds its note at the top of RELEASE_NOTES in src/utils/releaseNotes.ts, in the words HQ gives.

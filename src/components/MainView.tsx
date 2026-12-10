@@ -20,6 +20,7 @@ interface Props {
   onExportExcel: (year: number) => void
   onExportPDF: (month: number, year: number) => void
   onToast: (message: string) => void
+  onShowWhatsNew: () => void
 }
 
 export default function MainView({
@@ -34,6 +35,7 @@ export default function MainView({
   onExportExcel,
   onExportPDF,
   onToast,
+  onShowWhatsNew,
 }: Props) {
   const range = yearRange(years, new Date())
   const [selectedYear, setSelectedYear] = useState(() => clampYear(new Date().getFullYear(), range))
@@ -78,6 +80,14 @@ export default function MainView({
 
       <footer className="px-6 py-4 text-center text-labels text-xs border-t border-surface-elevated">
         Freelog v{__APP_VERSION__}
+        {' · '}
+        <button
+          type="button"
+          onClick={onShowWhatsNew}
+          className="text-gold-solid hover:text-gold-highlight transition-colors"
+        >
+          What's new
+        </button>
         {' · '}
         <a
           href="mailto:info@dbf-nexus.com?subject=Freelog%20feature%20request"

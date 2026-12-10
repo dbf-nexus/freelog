@@ -1,0 +1,63 @@
+export interface ReleaseNote {
+  version: string
+  items: readonly string[]
+}
+
+export const SEEN_VERSION_KEY = 'freelog_seen_version'
+
+export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  {
+    version: '1.5',
+    items: [
+      'Choose your working days in Settings, for example Sunday to Thursday. "Working days left" and "Avg hrs/day needed" follow your choice.',
+      'Hours already entered on a day keep counting when it is no longer a working day, in your totals and in your PDF and Excel exports.',
+    ],
+  },
+  {
+    version: '1.4',
+    items: [
+      'Mark a working day as a holiday or a day off with the ⋯ button next to the day. Your monthly target stays and the hours per day needed adjust.',
+    ],
+  },
+  {
+    version: '1.3',
+    items: [
+      'Freelog now counts visits and daily use anonymously, without cookies. Your timesheet data never leaves your browser.',
+    ],
+  },
+  {
+    version: '1.2',
+    items: [
+      'Switch between years at the top of the page. Each year is kept on its own, so your 2026 timesheet stays as it is when 2027 starts.',
+    ],
+  },
+  {
+    version: '1.1',
+    items: [
+      'The version number in the footer, and a link to request a feature.',
+    ],
+  },
+]
+
+function parseMinor(v: string): [number, number] {
+  const m = /^\s*(\d+)\.(\d+)(?:\.\d+)?\s*$/.exec(v)
+  return m ? [Number(m[1]), Number(m[2])] : [0, 0]
+}
+
+/** Compares "major.minor[.patch]" by major and minor only: negative, 0 or positive. Unparseable counts as 0.0. */
+export function compareMinor(a: string, b: string): number {
+  const [aMajor, aMinor] = parseMinor(a)
+  const [bMajor, bMinor] = parseMinor(b)
+  return aMajor !== bMajor ? aMajor - bMajor : aMinor - bMinor
+}
+
+/** The notes to show on load. No settings (onboarding) wins; an absent key gives all notes. Never throws. */
+export function notesToShow(
+  seen: string | null,
+  hasSettings: boolean,
+  notes: readonly ReleaseNote[] = RELEASE_NOTES,
+): readonly ReleaseNote[] {
+  if (!hasSettings) return []
+  const seenVersion = seen ?? '0.0'
+  return notes.filter(n => compareMinor(n.version, seenVersion) > 0)
+}
