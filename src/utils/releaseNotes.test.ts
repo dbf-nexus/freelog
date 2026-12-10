@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { RELEASE_NOTES, compareMinor, notesToShow } from './releaseNotes'
 
 const versions = (notes: readonly { version: string }[]) => notes.map(n => n.version)
-const ALL = ['1.5', '1.4', '1.3', '1.2', '1.1']
+const ALL = ['1.6', '1.5', '1.4', '1.3', '1.2', '1.1']
 
 describe('compareMinor', () => {
   it('ignores the patch part', () => {
@@ -25,11 +25,14 @@ describe('notesToShow', () => {
     expect(versions(notesToShow(null, true))).toEqual(ALL)
   })
   it('gives the notes newer than the seen version', () => {
-    expect(versions(notesToShow('1.3.0', true))).toEqual(['1.5', '1.4'])
+    expect(versions(notesToShow('1.3.0', true))).toEqual(['1.6', '1.5', '1.4'])
   })
   it('gives none when the seen version is current', () => {
-    expect(notesToShow('1.5.0', true)).toEqual([])
-    expect(notesToShow('1.5.1', true)).toEqual([])
+    expect(notesToShow('1.6.0', true)).toEqual([])
+    expect(notesToShow('1.6.1', true)).toEqual([])
+  })
+  it('gives the 1.6 note to a user on 1.5.1', () => {
+    expect(versions(notesToShow('1.5.1', true))).toEqual(['1.6'])
   })
   it('gives none when the seen version is newer', () => {
     expect(notesToShow('2.0.0', true)).toEqual([])

@@ -368,3 +368,41 @@ describe('parseBackup, workingDays (v1.5.0)', () => {
     }
   })
 })
+
+describe('parseBackup, hourlyRate (v1.6.0)', () => {
+  const withRate = (hourlyRate: unknown) => ({
+    ...backup(),
+    freelog_settings: { ...settings(), hourlyRate },
+  })
+  const restoredSettings = (raw: unknown) => {
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    return r.ok ? (r.value.freelog_settings as unknown as Record<string, unknown>) : {}
+  }
+
+  it('restores hourlyRate 12.5', () => {
+    expect(restoredSettings(withRate(12.5))).toEqual({ ...settings(), hourlyRate: 12.5 })
+  })
+  it.each([0, -3, '12', 20000])('restores the settings without the key for %j', bad => {
+    const s = restoredSettings(withRate(bad))
+    expect(s).toEqual(settings())
+    expect('hourlyRate' in s).toBe(false)
+  })
+  it('a backup made before this change restores to exactly the same object as before', () => {
+    const before = {
+      freelog_settings: settings(),
+      freelog_data: {
+        0: { 5: day(), 6: day() },
+        11: { 31: day() },
+      },
+      freelog_favourites: { 0: ['a1', 'a2'], 11: ['a1'] },
+      freelog_data_years: {},
+    }
+    const r = parseBackup(roundTrip(backup()))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value).toStrictEqual(roundTrip(before))
+      expect('hourlyRate' in r.value.freelog_settings).toBe(false)
+    }
+  })
+})

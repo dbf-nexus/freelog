@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.6',
+    items: [
+      'Set your hourly rate in Settings and the new Earnings card shows what you earned this month, from the hours of your start and end times. Leave the rate empty and the card stays hidden.',
+    ],
+  },
+  {
     version: '1.5',
     items: [
       'Choose your working days in Settings, for example Sunday to Thursday. "Working days left" and "Avg hrs/day needed" follow your choice.',

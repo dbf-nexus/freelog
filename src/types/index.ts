@@ -13,6 +13,8 @@ export interface Settings {
   activities: Activity[]
   /** Working weekdays, 0 Sunday to 6 Saturday; absent means Monday to Friday. */
   workingDays?: number[]
+  /** US dollars per hour; absent means no rate. */
+  hourlyRate?: number
 }
 
 export interface TimeBlock {
