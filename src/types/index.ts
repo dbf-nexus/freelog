@@ -11,6 +11,8 @@ export interface Settings {
   monthlyTarget: number
   shifts: 1 | 2 | 3
   activities: Activity[]
+  /** Working weekdays, 0 Sunday to 6 Saturday; absent means Monday to Friday. */
+  workingDays?: number[]
 }
 
 export interface TimeBlock {
