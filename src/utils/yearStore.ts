@@ -3,7 +3,7 @@ import type { MonthData, DayEntry } from '../types'
 /**
  * The only module that reads or writes timesheet data.
  *
- * `freelog_data` holds the base year (`settings.year`, the year the user started in) in the
+ * `freelog_data` holds the base year (the year in settings, the year the user started in) in the
  * shape v1.1.0 wrote. `freelog_data_years` holds every other year, keyed by four-digit year.
  * Reads never write. A write changes one day in one key and reads that key from storage
  * right before writing, so a write from another tab since the last read is kept.

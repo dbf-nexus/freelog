@@ -7,7 +7,7 @@ const EMPTY: MonthData = {}
 /**
  * Timesheet data per year. Keeps no copy of the data: every read goes to storage through
  * yearStore, and a version counter re-renders after a write here or in another tab.
- * `baseYear` is `settings.year`; while it is undefined (before onboarding) reads are {} and
+ * `baseYear` is the base year from settings; while it is undefined (before onboarding) reads are {} and
  * writes are refused.
  */
 export function useMonthData(baseYear: number | undefined) {
