@@ -1,0 +1,13 @@
+# Freelog
+
+> Freelog is a free monthly timesheet for freelancers, made by DBF Nexus. Log your daily hours, split them across your own activities, catch days where the hours do not add up, and export a billing-ready PDF or Excel file. No account, no subscription. Your timesheet data never leaves your device.
+
+- App: https://freelog.dbf-nexus.com
+- About Freelog: https://dbf-nexus.com/freelog
+- Source code: https://github.com/dbf-nexus/freelog
+- Made by: DBF Nexus, https://dbf-nexus.com
+- Feature requests: info@dbf-nexus.com
+
+## Details
+
+- [Full description](https://freelog.dbf-nexus.com/llms-full.txt): features, privacy and how to use it

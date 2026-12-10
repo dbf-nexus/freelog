@@ -12,6 +12,8 @@ React 19, Vite 8, TypeScript, Tailwind 4, vite-plugin-pwa, xlsx-js-style.
 
 Everything is stored in your browser's `localStorage`. There is no backend and no account.
 
+Freelog counts anonymous visits with Umami Cloud, with no cookies. No name, company, activity or hour value is ever sent.
+
 ## Scripts
 
 - `npm run dev`: start the dev server
