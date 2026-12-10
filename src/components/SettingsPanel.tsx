@@ -1,8 +1,9 @@
 ﻿import { useState, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
-import type { Settings, Activity, MonthData, MonthFavourites } from '../types'
+import type { Settings, Activity, MonthFavourites } from '../types'
 import { getMonthName } from '../utils/dateUtils'
 import { triggerBackupDownload, parseBackup, type ParsedBackup } from '../utils/backup'
+import { activityHasHours, replaceAll, clearAll, yearsLostByRestore } from '../utils/yearStore'
 import { InfoIcon } from './Tooltip'
 
 const COLOUR_PRESETS = [
@@ -14,7 +15,6 @@ interface Props {
   open: boolean
   onClose: () => void
   settings: Settings
-  data: MonthData
   favourites: MonthFavourites
   onUpdateSettings: (partial: Partial<Settings>) => void
   onSetSettings: (settings: Settings) => void
@@ -26,7 +26,6 @@ export default function SettingsPanel({
   open,
   onClose,
   settings,
-  data,
   favourites,
   onUpdateSettings,
   onSetSettings,
@@ -53,7 +52,11 @@ export default function SettingsPanel({
   // Restore
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [restoreError, setRestoreError] = useState('')
-  const [pendingRestore, setPendingRestore] = useState<{ fileName: string; value: Extract<ParsedBackup, { ok: true }>['value'] } | null>(null)
+  const [pendingRestore, setPendingRestore] = useState<{
+    fileName: string
+    value: Extract<ParsedBackup, { ok: true }>['value']
+    lostYears: number[]
+  } | null>(null)
 
   const backdropRef = useRef<HTMLDivElement>(null)
 
@@ -123,17 +126,8 @@ export default function SettingsPanel({
     onSetSettings({ ...settings, activities: updated })
   }
 
-  const hasLoggedHours = (actId: string): boolean => {
-    for (const monthKey of Object.keys(data)) {
-      const dayMap = data[Number(monthKey)]
-      if (!dayMap) continue
-      for (const dayKey of Object.keys(dayMap)) {
-        const entry = dayMap[Number(dayKey)]
-        if (entry?.activityHours[actId] && entry.activityHours[actId] > 0) return true
-      }
-    }
-    return false
-  }
+  // Every year, not only the one in view
+  const hasLoggedHours = (actId: string): boolean => activityHasHours(localStorage, settings.year, actId)
 
   const deleteActivity = (id: string) => {
     const updated = settings.activities.filter(a => a.id !== id)
@@ -179,7 +173,13 @@ export default function SettingsPanel({
         setRestoreError(result.error)
         return
       }
-      setPendingRestore({ fileName, value: result.value })
+      const lostYears = yearsLostByRestore(
+        localStorage,
+        settings.year,
+        result.value.freelog_settings.year,
+        result.value.freelog_data_years,
+      )
+      setPendingRestore({ fileName, value: result.value, lostYears })
     }
     reader.readAsText(file)
     // Reset input so same file can be selected again
@@ -190,7 +190,7 @@ export default function SettingsPanel({
     if (!pendingRestore) return
     const { value } = pendingRestore
     localStorage.setItem('freelog_settings', JSON.stringify(value.freelog_settings))
-    localStorage.setItem('freelog_data', JSON.stringify(value.freelog_data))
+    replaceAll(localStorage, value.freelog_data, value.freelog_data_years)
     localStorage.setItem('freelog_favourites', JSON.stringify(value.freelog_favourites))
     setPendingRestore(null)
     onToast('Data restored, reloading...')
@@ -200,7 +200,7 @@ export default function SettingsPanel({
   // --- Data: Reset ---
   const handleReset = () => {
     localStorage.removeItem('freelog_settings')
-    localStorage.removeItem('freelog_data')
+    clearAll(localStorage)
     localStorage.removeItem('freelog_favourites')
     localStorage.removeItem('freelog_backup_date')
     window.location.reload()
@@ -436,7 +436,7 @@ export default function SettingsPanel({
           <section>
             <h3 className={sectionTitle}>Monthly Favourites</h3>
             <p className="text-labels text-xs mb-3">
-              Choose which activities appear as columns each month.
+              Choose which activities appear as columns each month. The choice applies to that month in every year.
             </p>
             <select
               value={favMonth}
@@ -445,7 +445,7 @@ export default function SettingsPanel({
             >
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i} value={i}>
-                  {getMonthName(i)} {settings.year}
+                  {getMonthName(i)}
                 </option>
               ))}
             </select>
@@ -555,6 +555,11 @@ export default function SettingsPanel({
               This replaces everything Freelog has saved in this browser with the backup{' '}
               {pendingRestore.fileName}. Your current data cannot be recovered unless you exported a backup first.
             </p>
+            {pendingRestore.lostYears.length > 0 && (
+              <p className="text-body-text text-sm">
+                This backup has no data for {pendingRestore.lostYears.join(', ')}. Those years will be removed.
+              </p>
+            )}
             <div className="flex gap-2">
               <button
                 onClick={() => setPendingRestore(null)}
