@@ -9,7 +9,8 @@ import ToastContainer from './components/Toast'
 import InstallBanner from './components/InstallBanner'
 import { triggerBackupDownload } from './utils/backup'
 import { readYear, clearAll, isValidYear } from './utils/yearStore'
-import type { Settings } from './types'
+import { countEditToday, countOnboarding, getTracker } from './utils/usage'
+import type { DayEntry, Settings } from './types'
 
 // Lazy-loaded to keep initial bundle small
 const loadExportExcel = () => import('./utils/exportExcel')
@@ -28,6 +29,14 @@ function App() {
       addToast(message, options)
     },
     [addToast],
+  )
+
+  const handleDayChange = useCallback(
+    (year: number, month: number, day: number, entry: DayEntry) => {
+      setDay(year, month, day, entry)
+      countEditToday(localStorage, getTracker())
+    },
+    [setDay],
   )
 
   // Backup reminder - once per session on mount
@@ -142,6 +151,7 @@ function App() {
     setSettings(newSettings)
     const currentMonth = new Date().getMonth()
     setMonthFavourites(currentMonth, favouriteIds)
+    countOnboarding(getTracker())
   }
 
   const handleExportExcel = async (year: number) => {
@@ -170,7 +180,7 @@ function App() {
         getYear={getYear}
         years={getYears()}
         favourites={favourites}
-        onDayChange={setDay}
+        onDayChange={handleDayChange}
         onUpdateSettings={updateSettings}
         onSetSettings={setSettings}
         onSetMonthFavourites={setMonthFavourites}

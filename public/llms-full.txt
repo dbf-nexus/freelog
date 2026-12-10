@@ -1,0 +1,29 @@
+# Freelog: full description
+
+Freelog is a free monthly timesheet for freelancers, made by DBF Nexus (https://dbf-nexus.com). It runs in the browser at https://freelog.dbf-nexus.com and can be installed to the desktop or home screen as a progressive web app.
+
+## What it does
+
+- A monthly timesheet with up to 3 time blocks per day and a break per day.
+- Your own activity categories, chosen per month, with hours per activity per day.
+- Discrepancy detection: a day where the logged hours and the activity hours do not match is highlighted.
+- A monthly goal with the hours left and the hours per day still needed.
+- A year switch: each year is kept separately.
+- Export a billing-ready PDF (A4 landscape) or an Excel file.
+- Backup to a JSON file and restore from it, with a weekly reminder and an optional Monday auto-backup.
+
+## Price and account
+
+Free. No account, no registration, no email address, no subscription.
+
+## Privacy
+
+Your timesheet data is stored in your browser's localStorage on your own device and never leaves it. Freelog has no backend and no cloud storage. Freelog counts anonymous visits with Umami Cloud, with no cookies: no name, company, activity or hour value is ever sent. Browsers that send Do Not Track are not counted.
+
+## Offline
+
+Once loaded, Freelog works without an internet connection.
+
+## Who made it
+
+DBF Nexus, a software company in Beirut, Lebanon. Source code: https://github.com/dbf-nexus/freelog. Feature requests: info@dbf-nexus.com.

@@ -18,6 +18,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
 
+    <!-- Usage counting: Umami Cloud, no cookies, no query string, only on freelog.dbf-nexus.com -->
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="feaf4032-75bb-4682-ae73-6d86de2afd00" data-domains="freelog.dbf-nexus.com" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
+
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -68,12 +71,13 @@
         "Custom activity categories per month",
         "Automatic discrepancy detection between logged hours and activity totals",
         "Monthly goal tracking with remaining hours calculation",
+        "A year switch: each year is kept separately",
         "PDF export: professional A4 landscape billing document",
         "Excel export with full monthly data",
         "Offline-first PWA: installs to desktop and works without internet",
         "No account or registration required",
-        "All data stored locally in the browser",
-        "Weekly auto-backup with Monday reminder"
+        "All timesheet data stored locally in the browser",
+        "Weekly backup reminder and optional Monday auto-backup"
       ],
       "screenshot": "https://freelog.dbf-nexus.com/og-image.png",
       "publisher": {
@@ -123,7 +127,7 @@
           "name": "Where is my data stored?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "All your data is stored locally in your browser's localStorage on your own device. Nothing is sent to any server. Freelog has no backend and no cloud storage."
+            "text": "Freelog stores everything in your browser's localStorage on your own device. Your timesheet data never leaves your device. We count anonymous visits, with no cookies. Freelog has no backend and no cloud storage."
           }
         },
         {
