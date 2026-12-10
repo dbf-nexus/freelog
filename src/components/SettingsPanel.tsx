@@ -5,6 +5,7 @@ import { getMonthName } from '../utils/dateUtils'
 import { triggerBackupDownload, parseBackup, type ParsedBackup } from '../utils/backup'
 import { activityHasHours, replaceAll, clearAll, yearsLostByRestore } from '../utils/yearStore'
 import { workingDaysOf } from '../utils/workingDays'
+import { parseHourlyRate } from '../utils/rate'
 import { InfoIcon } from './Tooltip'
 
 const COLOUR_PRESETS = [
@@ -45,6 +46,8 @@ export default function SettingsPanel({
   onToast,
 }: Props) {
   // Profile
+  const [rateText, setRateText] = useState(() => (settings.hourlyRate === undefined ? '' : String(settings.hourlyRate)))
+  const [rateError, setRateError] = useState(false)
   const [nameInput, setNameInput] = useState(settings.name)
   const [companyInput, setCompanyInput] = useState(settings.company)
 
@@ -106,6 +109,27 @@ export default function SettingsPanel({
 
   // Working days: Monday first; the last checked box is disabled, so the set is never empty
   const workingDays = workingDaysOf(settings)
+
+  const handleRateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const text = e.target.value
+    setRateText(text)
+    if (e.target.validity.badInput) {
+      setRateError(true)
+      return
+    }
+    if (text === '') {
+      setRateError(false)
+      onUpdateSettings({ hourlyRate: undefined })
+      return
+    }
+    const rate = parseHourlyRate(Number(text))
+    if (rate !== undefined) {
+      setRateError(false)
+      onUpdateSettings({ hourlyRate: rate })
+    } else {
+      setRateError(true)
+    }
+  }
   const toggleWorkingDay = (dow: number, checked: boolean) => {
     const next = checked ? [...workingDays, dow] : workingDays.filter(d => d !== dow)
     if (next.length < 1) return
@@ -377,6 +401,24 @@ export default function SettingsPanel({
                   })}
                 </div>
               </fieldset>
+              <div>
+                <label htmlFor="hourly-rate" className="block text-labels text-xs mb-1">Hourly rate ($)</label>
+                <input
+                  id="hourly-rate"
+                  type="number"
+                  inputMode="decimal"
+                  min={0.01}
+                  max={10000}
+                  step={0.01}
+                  placeholder="Optional"
+                  value={rateText}
+                  onChange={handleRateChange}
+                  className="w-32 bg-surface border border-surface-elevated rounded-lg px-2 py-2 text-white text-left font-mono text-sm placeholder:text-labels focus:outline-none focus:border-gold-solid transition-colors"
+                />
+                {rateError && (
+                  <p className="text-rose text-xs mt-1">Enter a rate from 0.01 to 10,000, or leave it empty.</p>
+                )}
+              </div>
             </div>
           </section>
 

@@ -3,6 +3,7 @@ import { calcTimeHours } from '../hooks/useCalculations'
 import { countWorkingDaysRemaining } from '../hooks/useCalculations'
 import { getDaysInMonth } from '../utils/dateUtils'
 import { workingDaysOf } from '../utils/workingDays'
+import { parseHourlyRate, earnings, formatUsd } from '../utils/rate'
 import { InfoIcon } from './Tooltip'
 
 interface Props {
@@ -29,6 +30,8 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
   const avgNeeded = workingDaysLeft > 0 ? remaining / workingDaysLeft : 0
   const avgRounded = Math.round(avgNeeded * 10) / 10
 
+  const rate = parseHourlyRate(settings.hourlyRate)
+
   const cards: {
     label: string
     value: string
@@ -44,6 +47,18 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
       warn: false,
       hint: 'from your time entries',
     },
+    ...(rate !== undefined
+      ? [
+          {
+            label: 'Earnings',
+            value: formatUsd(earnings(totalLogged, rate)),
+            accent: false,
+            warn: false,
+            tooltip: `${totalLogged.toFixed(2)} h × ${formatUsd(rate)}`,
+            hint: 'hours from your time entries × rate',
+          },
+        ]
+      : []),
     {
       label: 'Hours remaining',
       value: remaining.toFixed(1),
@@ -76,7 +91,13 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
   ]
 
   return (
-    <div className="grid grid-cols-3 gap-3 px-4 py-4 sm:grid-cols-5">
+    <div
+      className={
+        rate !== undefined
+          ? 'grid grid-cols-3 gap-3 px-4 py-4 lg:grid-cols-6'
+          : 'grid grid-cols-3 gap-3 px-4 py-4 sm:grid-cols-5'
+      }
+    >
       {cards.map(c => (
         <div
           key={c.label}
@@ -87,7 +108,9 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
             {c.tooltip && <InfoIcon text={c.tooltip} position="bottom" />}
           </p>
           <p
-            className={`font-display text-2xl font-bold ${
+            className={`font-display font-bold ${
+              c.label === 'Earnings' ? 'text-lg sm:text-2xl wrap-anywhere' : 'text-2xl'
+            } ${
               c.warn
                 ? 'text-rose'
                 : c.accent

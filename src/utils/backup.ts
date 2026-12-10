@@ -1,6 +1,7 @@
 import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '../types'
 import { readAll, isValidYearKey, type YearsData } from './yearStore'
 import { parseWorkingDays } from './workingDays'
+import { parseHourlyRate } from './rate'
 
 export type ParsedBackup =
   | {
@@ -49,6 +50,9 @@ function parseSettings(v: unknown): Settings | null {
   // Lenient: an invalid workingDays is dropped and the settings are kept (Monday to Friday)
   const workingDays = parseWorkingDays(v.workingDays)
   if (workingDays) out.workingDays = workingDays
+  // Lenient: an invalid hourlyRate is dropped and the settings are kept (no rate)
+  const hourlyRate = parseHourlyRate(v.hourlyRate)
+  if (hourlyRate !== undefined) out.hourlyRate = hourlyRate
   return out
 }
 
