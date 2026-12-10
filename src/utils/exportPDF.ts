@@ -1,4 +1,5 @@
 import type { Settings, MonthData, MonthFavourites } from '../types'
+import { escapeHtml } from './escapeHtml'
 import { getDaysInMonth, getDayName, getMonthName, isWeekend } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
 
@@ -61,7 +62,7 @@ export function exportPDF(
     let shiftCells = ''
     for (let s = 0; s < settings.shifts; s++) {
       const block = entry.timeBlocks[s]
-      shiftCells += `<td>${block?.start || ''}</td><td>${block?.end || ''}</td>`
+      shiftCells += `<td>${escapeHtml(block?.start || '')}</td><td>${escapeHtml(block?.end || '')}</td>`
     }
 
     let actCells = ''
@@ -75,7 +76,7 @@ export function exportPDF(
     const rowClass = disc ? ' class="disc"' : ''
     const dateCell = disc ? `<td><strong>! ${ds}</strong></td>` : `<td>${ds}</td>`
 
-    tableRows += `<tr${rowClass}>${dateCell}<td>${dayName}</td>${shiftCells}<td>${entry.breakMinutes > 0 ? entry.breakMinutes : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`
+    tableRows += `<tr${rowClass}>${dateCell}<td>${dayName}</td>${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`
   }
 
   // Total row
@@ -88,13 +89,13 @@ export function exportPDF(
 
   // Shift column headers
   const shiftHeaderCells = shiftHeaders.map(h => `<th>${h}</th>`).join('')
-  const actHeaderCells = favActivities.map(a => `<th>${a.label}</th>`).join('')
+  const actHeaderCells = favActivities.map(a => `<th>${escapeHtml(a.label)}</th>`).join('')
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Freelog — ${monthName} ${settings.year}</title>
+<title>Freelog — ${monthName} ${escapeHtml(settings.year)}</title>
 <style>
   @page { size: A4 landscape; margin: 12mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -127,17 +128,17 @@ export function exportPDF(
 <div class="page-header">
   <div class="meta-left">
     <h1>Free<span>log</span></h1>
-    <p>${settings.name}${settings.company ? ` &mdash; ${settings.company}` : ''}</p>
+    <p>${escapeHtml(settings.name)}${settings.company ? ` &mdash; ${escapeHtml(settings.company)}` : ''}</p>
   </div>
   <div class="meta-right">
-    <p><strong>${monthName} ${settings.year}</strong></p>
-    <p>Monthly goal: ${settings.monthlyTarget}h</p>
+    <p><strong>${monthName} ${escapeHtml(settings.year)}</strong></p>
+    <p>Monthly goal: ${escapeHtml(settings.monthlyTarget)}h</p>
     <p>Export date: ${exportDate}</p>
   </div>
 </div>
 
 <div class="summary">
-  <div class="summary-item"><div class="lbl">Monthly goal</div><div class="val">${settings.monthlyTarget}h</div></div>
+  <div class="summary-item"><div class="lbl">Monthly goal</div><div class="val">${escapeHtml(settings.monthlyTarget)}h</div></div>
   <div class="summary-item"><div class="lbl">Total logged</div><div class="val">${totalLogged}h</div></div>
   <div class="summary-item"><div class="lbl">Hours remaining</div><div class="val">${remaining}h</div></div>
   <div class="summary-item"><div class="lbl">Working days left</div><div class="val">${workDaysLeft}</div></div>
