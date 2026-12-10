@@ -1,10 +1,23 @@
-# freelog
+# Freelog
 
-React + Vite PWA — free monthly timesheet tool for freelancers.
+Freelog is a free monthly timesheet for freelancers: log your hours, check them against your activities, and export a PDF or Excel file.
 
-**URL:** freelog.dbf-nexus.com
-**Repo:** github.com/dbf-nexus/freelog
-**Stack:** React 19, Vite, Tailwind CSS, PWA
-**Brief:** C:\DBF Nexus\Agency\02-projects\FL-freelog\briefs\FL-PRD-001_Freelog_Product_Brief_v1.0.md
+Live at https://freelog.dbf-nexus.com
 
-Lea: run `npm create vite@latest . -- --template react-ts` to initialise the project here.
+## Stack
+
+React 19, Vite 8, TypeScript, Tailwind 4, vite-plugin-pwa, xlsx-js-style.
+
+## Where your data lives
+
+Everything is stored in your browser's `localStorage`. There is no backend and no account.
+
+## Scripts
+
+- `npm run dev`: start the dev server
+- `npm run build`: type-check and build for production
+- `npm run lint`: run ESLint
+- `npm test`: run the unit tests (Vitest)
+- `npm run preview`: serve the production build locally
+
+Built and maintained by DBF Nexus, https://dbf-nexus.com
