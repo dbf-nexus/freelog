@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { yearRange, clampYear } from '../utils/yearStore'
 import type { Settings, MonthData, MonthFavourites, DayEntry } from '../types'
 import Header from './Header'
 import MonthTabs from './MonthTabs'
@@ -9,20 +10,22 @@ import SettingsPanel from './SettingsPanel'
 
 interface Props {
   settings: Settings
-  data: MonthData
+  getYear: (year: number) => MonthData
+  years: number[]
   favourites: MonthFavourites
-  onDayChange: (month: number, day: number, entry: DayEntry) => void
+  onDayChange: (year: number, month: number, day: number, entry: DayEntry) => void
   onUpdateSettings: (partial: Partial<Settings>) => void
   onSetSettings: (settings: Settings) => void
   onSetMonthFavourites: (month: number, ids: string[]) => void
-  onExportExcel: () => void
-  onExportPDF: (month: number) => void
+  onExportExcel: (year: number) => void
+  onExportPDF: (month: number, year: number) => void
   onToast: (message: string) => void
 }
 
 export default function MainView({
   settings,
-  data,
+  getYear,
+  years,
   favourites,
   onDayChange,
   onUpdateSettings,
@@ -32,7 +35,11 @@ export default function MainView({
   onExportPDF,
   onToast,
 }: Props) {
+  const range = yearRange(years, new Date())
+  const [selectedYear, setSelectedYear] = useState(() => clampYear(new Date().getFullYear(), range))
+  const activeYear = clampYear(selectedYear, range)
   const [activeMonth, setActiveMonth] = useState(new Date().getMonth())
+  const yearData = getYear(activeYear)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const monthFavIds = favourites[activeMonth] ?? []
@@ -44,24 +51,27 @@ export default function MainView({
         name={settings.name}
         company={settings.company}
         onSettingsOpen={() => setSettingsOpen(true)}
-        onExportExcel={onExportExcel}
-        onExportPDF={() => onExportPDF(activeMonth)}
+        onExportExcel={() => onExportExcel(activeYear)}
+        onExportPDF={() => onExportPDF(activeMonth, activeYear)}
       />
       <MonthTabs
         activeMonth={activeMonth}
         onSelect={setActiveMonth}
-        year={settings.year}
+        year={activeYear}
+        minYear={range.min}
+        maxYear={range.max}
+        onYearChange={setSelectedYear}
       />
 
       <div className="flex-1">
-        <SummaryCards month={activeMonth} settings={settings} data={data} />
+        <SummaryCards year={activeYear} month={activeMonth} settings={settings} data={yearData} />
         <TimesheetTable
-          year={settings.year}
+          year={activeYear}
           month={activeMonth}
           settings={settings}
-          data={data}
+          data={yearData}
           favouriteActivities={favouriteActivities}
-          onDayChange={onDayChange}
+          onDayChange={(month, day, entry) => onDayChange(activeYear, month, day, entry)}
         />
         <Legend />
       </div>
@@ -92,7 +102,6 @@ export default function MainView({
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
           settings={settings}
-          data={data}
           favourites={favourites}
           onUpdateSettings={onUpdateSettings}
           onSetSettings={onSetSettings}

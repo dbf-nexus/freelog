@@ -1,6 +1,8 @@
 # Freelog
 
-Freelog is a free monthly timesheet app for freelancers (https://freelog.dbf-nexus.com). There is no account and no backend. All data lives in the browser's `localStorage` under `freelog_settings`, `freelog_data` and `freelog_favourites` (plus `freelog_backup_date` and `freelog_auto_backup_enabled`).
+Freelog is a free monthly timesheet app for freelancers (https://freelog.dbf-nexus.com). There is no account and no backend. All data lives in the browser's `localStorage` under `freelog_settings`, `freelog_data`, `freelog_data_years` and `freelog_favourites` (plus `freelog_backup_date` and `freelog_auto_backup_enabled`).
+
+`settings.year` is the base year and is never changed. `freelog_data` holds the base year; `freelog_data_years` holds every other year. All reads and writes of timesheet data go through `src/utils/yearStore.ts`.
 
 ## Rules
 

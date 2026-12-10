@@ -1,61 +1,40 @@
-import { useState, useCallback } from 'react'
-import type { MonthData, DayEntry, TimeBlock } from '../types'
+import { useState, useEffect, useCallback } from 'react'
+import type { MonthData, DayEntry } from '../types'
+import { readYear, writeDay, yearsWithData, isDataKey } from '../utils/yearStore'
 
-const STORAGE_KEY = 'freelog_data'
+const EMPTY: MonthData = {}
 
-function loadData(): MonthData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
-    return JSON.parse(raw) as MonthData
-  } catch {
-    return {}
-  }
-}
+/**
+ * Timesheet data per year. Keeps no copy of the data: every read goes to storage through
+ * yearStore, and a version counter re-renders after a write here or in another tab.
+ * `baseYear` is the base year from settings; while it is undefined (before onboarding) reads are {} and
+ * writes are refused.
+ */
+export function useMonthData(baseYear: number | undefined) {
+  const [version, setVersion] = useState(0)
 
-function saveData(data: MonthData): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-}
-
-function createEmptyEntry(shifts: number): DayEntry {
-  const timeBlocks: TimeBlock[] = Array.from({ length: shifts }, () => ({
-    start: '',
-    end: '',
-  }))
-  return { timeBlocks, breakMinutes: 0, activityHours: {} }
-}
-
-export function useMonthData() {
-  const [data, setDataState] = useState<MonthData>(loadData)
-
-  const getDay = useCallback(
-    (month: number, day: number, shifts: number): DayEntry => {
-      return data[month]?.[day] ?? createEmptyEntry(shifts)
-    },
-    [data],
-  )
-
-  const setDay = useCallback(
-    (month: number, day: number, entry: DayEntry) => {
-      setDataState(prev => {
-        const next = {
-          ...prev,
-          [month]: {
-            ...prev[month],
-            [day]: entry,
-          },
-        }
-        saveData(next)
-        return next
-      })
-    },
-    [],
-  )
-
-  const clearData = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    setDataState({})
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (isDataKey(e.key)) setVersion(v => v + 1)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  return { data, getDay, setDay, clearData }
+  const getYear = (year: number): MonthData =>
+    baseYear === undefined ? EMPTY : readYear(localStorage, baseYear, year)
+
+  const getYears = (): number[] =>
+    baseYear === undefined ? [] : yearsWithData(localStorage, baseYear)
+
+  const setDay = useCallback(
+    (year: number, month: number, day: number, entry: DayEntry) => {
+      if (baseYear === undefined) return
+      writeDay(localStorage, baseYear, year, month, day, entry)
+      setVersion(v => v + 1)
+    },
+    [baseYear],
+  )
+
+  return { getYear, getYears, setDay, version }
 }

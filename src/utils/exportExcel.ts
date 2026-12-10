@@ -5,15 +5,16 @@ import { calcTimeHours, calcActivityTotal } from '../hooks/useCalculations'
 
 export function exportExcel(
   settings: Settings,
-  data: MonthData,
+  yearData: MonthData,
   favourites: MonthFavourites,
+  year: number,
 ) {
   const wb = XLSX.utils.book_new()
 
   for (let m = 0; m < 12; m++) {
     const monthName = getMonthName(m)
-    const daysInMonth = getDaysInMonth(settings.year, m)
-    const monthData = data[m] ?? {}
+    const daysInMonth = getDaysInMonth(year, m)
+    const monthData = yearData[m] ?? {}
     const favIds = favourites[m] ?? []
     const favActivities = settings.activities.filter(a => favIds.includes(a.id))
 
@@ -24,7 +25,7 @@ export function exportExcel(
       ? `Freelog: ${settings.name}, ${settings.company}`
       : `Freelog: ${settings.name}`
     rows.push([title])
-    rows.push([`${monthName} ${settings.year}, Goal: ${settings.monthlyTarget}h`])
+    rows.push([`${monthName} ${year}, Goal: ${settings.monthlyTarget}h`])
     rows.push([]) // blank row
 
     // Column headers
@@ -47,8 +48,8 @@ export function exportExcel(
     for (const act of favActivities) monthActTotals[act.id] = 0
 
     for (let d = 1; d <= daysInMonth; d++) {
-      const weekend = isWeekend(settings.year, m, d)
-      const dayName = getDayName(settings.year, m, d)
+      const weekend = isWeekend(year, m, d)
+      const dayName = getDayName(year, m, d)
       const entry = monthData[d]
 
       if (weekend || !entry) {
@@ -126,6 +127,6 @@ export function exportExcel(
     XLSX.utils.book_append_sheet(wb, ws, monthName)
   }
 
-  const fileName = `Freelog_${settings.name.replace(/\s+/g, '_')}_${settings.year}.xlsx`
+  const fileName = `Freelog_${settings.name.replace(/\s+/g, '_')}_${year}.xlsx`
   XLSX.writeFile(wb, fileName)
 }

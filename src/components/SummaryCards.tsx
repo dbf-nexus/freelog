@@ -5,14 +5,15 @@ import { getDaysInMonth } from '../utils/dateUtils'
 import { InfoIcon } from './Tooltip'
 
 interface Props {
+  year: number
   month: number
   settings: Settings
   data: MonthData
 }
 
-export default function SummaryCards({ month, settings, data }: Props) {
+export default function SummaryCards({ year, month, settings, data }: Props) {
   const monthData = data[month] ?? {}
-  const daysInMonth = getDaysInMonth(settings.year, month)
+  const daysInMonth = getDaysInMonth(year, month)
 
   let totalLogged = 0
   for (let d = 1; d <= daysInMonth; d++) {
@@ -23,7 +24,7 @@ export default function SummaryCards({ month, settings, data }: Props) {
   totalLogged = Math.round(totalLogged * 100) / 100
 
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workingDaysLeft = countWorkingDaysRemaining(settings.year, month)
+  const workingDaysLeft = countWorkingDaysRemaining(year, month)
   const avgNeeded = workingDaysLeft > 0 ? remaining / workingDaysLeft : 0
   const avgRounded = Math.round(avgNeeded * 10) / 10
 

@@ -8,6 +8,7 @@ import MainView from './components/MainView'
 import ToastContainer from './components/Toast'
 import InstallBanner from './components/InstallBanner'
 import { triggerBackupDownload } from './utils/backup'
+import { readYear, clearAll, isValidYear } from './utils/yearStore'
 import type { Settings } from './types'
 
 // Lazy-loaded to keep initial bundle small
@@ -16,7 +17,7 @@ const loadExportPDF = () => import('./utils/exportPDF')
 
 function App() {
   const { settings, setSettings, updateSettings } = useSettings()
-  const { data, setDay } = useMonthData()
+  const { getYear, getYears, setDay } = useMonthData(settings?.year)
   const { favourites, setMonthFavourites } = useFavourites()
   const { toasts, addToast, dismissToast } = useToast()
   const backupChecked = useRef(false)
@@ -101,8 +102,13 @@ function App() {
     }
 
     const today = new Date()
+    const year = today.getFullYear()
     const month = today.getMonth()
     const day = today.getDate()
+    if (!isValidYear(year)) {
+      window.history.replaceState({}, '', window.location.pathname)
+      return
+    }
 
     entries.forEach(entry => {
       const act =
@@ -111,12 +117,13 @@ function App() {
         ) ?? settings.activities[0]
       if (!act) return
 
-      const existing = data[month]?.[day] ?? {
+      // Read for each entry, so a second entry for the same activity adds to the first
+      const existing = readYear(localStorage, settings.year, year)[month]?.[day] ?? {
         timeBlocks: [],
         breakMinutes: 0,
         activityHours: {},
       }
-      setDay(month, day, {
+      setDay(year, month, day, {
         ...existing,
         activityHours: {
           ...existing.activityHours,
@@ -127,25 +134,27 @@ function App() {
 
     addToast('We pre-filled today with your trial entries.')
     window.history.replaceState({}, '', window.location.pathname)
-  }, [settings, data, setDay, addToast])
+  }, [settings, setDay, addToast])
 
   const handleOnboardingComplete = (newSettings: Settings, favouriteIds: string[]) => {
+    // Leftovers of a reset done in an old tab must not show under the new base year
+    clearAll(localStorage)
     setSettings(newSettings)
     const currentMonth = new Date().getMonth()
     setMonthFavourites(currentMonth, favouriteIds)
   }
 
-  const handleExportExcel = async () => {
+  const handleExportExcel = async (year: number) => {
     if (!settings) return
     const { exportExcel } = await loadExportExcel()
-    exportExcel(settings, data, favourites)
+    exportExcel(settings, getYear(year), favourites, year)
     handleToast('Excel exported')
   }
 
-  const handleExportPDF = async (month: number) => {
+  const handleExportPDF = async (month: number, year: number) => {
     if (!settings) return
     const { exportPDF } = await loadExportPDF()
-    exportPDF(settings, data, favourites, month)
+    exportPDF(settings, getYear(year), favourites, month, year)
     handleToast('PDF exported')
   }
 
@@ -158,7 +167,8 @@ function App() {
       <InstallBanner />
       <MainView
         settings={settings}
-        data={data}
+        getYear={getYear}
+        years={getYears()}
         favourites={favourites}
         onDayChange={setDay}
         onUpdateSettings={updateSettings}

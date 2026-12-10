@@ -1,7 +1,16 @@
 import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '../types'
+import { readAll, isValidYearKey, type YearsData } from './yearStore'
 
 export type ParsedBackup =
-  | { ok: true; value: { freelog_settings: Settings; freelog_data: MonthData; freelog_favourites: MonthFavourites } }
+  | {
+      ok: true
+      value: {
+        freelog_settings: Settings
+        freelog_data: MonthData
+        freelog_favourites: MonthFavourites
+        freelog_data_years: YearsData
+      }
+    }
   | { ok: false; error: string }
 
 const MONTH_KEY = /^(?:\d|1[01])$/
@@ -77,6 +86,20 @@ function parseData(v: unknown): MonthData | null {
   return out as unknown as MonthData
 }
 
+/** Every year other than the base year. Missing or null (any backup made before v1.2.0) is {}. */
+function parseYears(v: unknown, baseYear: number): YearsData | null {
+  if (v === undefined || v === null) return {}
+  if (!isObj(v)) return null
+  const out: YearsData = {}
+  for (const [y, months] of Object.entries(v)) {
+    if (!isValidYearKey(y) || Number(y) === baseYear || !isObj(months)) return null
+    const data = parseData(months)
+    if (!data) return null
+    out[y] = data
+  }
+  return out
+}
+
 function parseFavourites(v: unknown): MonthFavourites | null {
   if (v === undefined || v === null) return {}
   if (!isObj(v)) return null
@@ -88,7 +111,7 @@ function parseFavourites(v: unknown): MonthFavourites | null {
   return out as unknown as MonthFavourites
 }
 
-/** Strictly checks a parsed backup file. Returns clean copies of the three stored values. */
+/** Strictly checks a parsed backup file. Returns clean copies of the stored values. */
 export function parseBackup(raw: unknown): ParsedBackup {
   if (!isObj(raw)) return { ok: false, error: 'This file is not a Freelog backup.' }
   if (raw.freelog_settings === undefined || raw.freelog_settings === null) {
@@ -98,15 +121,23 @@ export function parseBackup(raw: unknown): ParsedBackup {
   if (!settings) return { ok: false, error: "This backup's settings are damaged." }
   const data = parseData(raw.freelog_data)
   const favourites = parseFavourites(raw.freelog_favourites)
-  if (!data || !favourites) return { ok: false, error: "This backup's timesheet data is damaged." }
-  return { ok: true, value: { freelog_settings: settings, freelog_data: data, freelog_favourites: favourites } }
+  const years = parseYears(raw.freelog_data_years, settings.year)
+  if (!data || !favourites || !years) return { ok: false, error: "This backup's timesheet data is damaged." }
+  return {
+    ok: true,
+    value: { freelog_settings: settings, freelog_data: data, freelog_favourites: favourites, freelog_data_years: years },
+  }
 }
 
 export function triggerBackupDownload() {
+  const settings = JSON.parse(localStorage.getItem('freelog_settings') || 'null')
+  const baseYear = typeof settings?.year === 'number' ? settings.year : undefined
+  const { data, years } = readAll(localStorage, baseYear)
   const backup = {
-    freelog_settings: JSON.parse(localStorage.getItem('freelog_settings') || 'null'),
-    freelog_data: JSON.parse(localStorage.getItem('freelog_data') || '{}'),
+    freelog_settings: settings,
+    freelog_data: data,
     freelog_favourites: JSON.parse(localStorage.getItem('freelog_favourites') || '{}'),
+    freelog_data_years: years,
   }
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
