@@ -1,7 +1,9 @@
-import { Fragment, useCallback } from 'react'
-import type { DayEntry, Activity, TimeBlock } from '../types'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
 import { getDayName, isWeekend, isToday } from '../utils/dateUtils'
+import { DAY_TYPE_LABEL, dayTypeOf, withDayType } from '../utils/dayType'
 import Tooltip from './Tooltip'
 
 interface Props {
@@ -24,13 +26,50 @@ export default function DayRow({
   onChange,
 }: Props) {
   const weekend = isWeekend(year, month, day)
+  // A holiday or a day off looks like a weekend row; Saturday and Sunday cannot be marked.
+  const mark = weekend ? undefined : dayTypeOf(entry)
+  const offDay = weekend || mark !== undefined
   const today = isToday(year, month, day)
   const discrepancy = isDiscrepancy(entry)
   const timeSigma = calcTimeHours(entry)
   const actSigma = calcActivityTotal(entry)
   const hasAnyStart = entry.timeBlocks.some(b => b.start)
-  const showEmptyHint = !weekend && !hasAnyStart && timeSigma === 0
+  const showEmptyHint = !offDay && !hasAnyStart && timeSigma === 0
   const dayName = getDayName(year, month, day)
+
+  // Day type disclosure: a button with aria-expanded that shows three buttons with aria-pressed
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const rowRef = useRef<HTMLTableRowElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onMouseDown = (e: MouseEvent) => {
+      const row = rowRef.current
+      if (row && !row.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    return () => document.removeEventListener('mousedown', onMouseDown)
+  }, [open])
+
+  const onPickerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || !open) return
+    e.preventDefault()
+    setOpen(false)
+    buttonRef.current?.focus()
+  }
+
+  const chooseDayType = (type: DayType | undefined) => {
+    onChange(withDayType(entry, type))
+    setOpen(false)
+    buttonRef.current?.focus()
+  }
+
+  const dayTypeChoices: { type: DayType | undefined; label: string }[] = [
+    { type: 'holiday', label: DAY_TYPE_LABEL.holiday },
+    { type: 'dayoff', label: DAY_TYPE_LABEL.dayoff },
+    { type: undefined, label: 'Working day' },
+  ]
 
   const updateTimeBlock = useCallback(
     (blockIdx: number, field: keyof TimeBlock, value: string) => {
@@ -67,7 +106,7 @@ export default function DayRow({
   let rowBg = ''
   let rowText = 'text-body-text'
   let dateBorder = ''
-  if (weekend) {
+  if (offDay) {
     rowBg = 'bg-surface-weekend'
     rowText = 'text-labels/50'
   } else if (today) {
@@ -82,7 +121,7 @@ export default function DayRow({
     'w-full bg-transparent border border-surface-elevated rounded px-1.5 py-1 text-xs font-mono text-white text-center focus:outline-none focus:border-gold-solid transition-colors'
 
   return (
-    <tr className={`${rowBg} ${rowText} border-b border-surface-elevated/50`}>
+    <tr ref={rowRef} className={`${rowBg} ${rowText} border-b border-surface-elevated/50`}>
       {/* Date */}
       <td className={`${cellPad} ${dateBorder} text-xs font-mono whitespace-nowrap`}>
         {day}
@@ -95,7 +134,7 @@ export default function DayRow({
 
       {/* Day name */}
       <td className={`${cellPad} text-xs`}>
-        <span className="inline-flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1" onKeyDown={onPickerKeyDown}>
           {dayName}
           {discrepancy && (
             <Tooltip text="Your total hours and activity hours don't match. Check this row." position="right">
@@ -107,7 +146,37 @@ export default function DayRow({
               </span>
             </Tooltip>
           )}
-        </span>
+          {!weekend && (
+            <button
+              ref={buttonRef}
+              type="button"
+              aria-label={`Day type for ${dayName} ${day}`}
+              aria-expanded={open}
+              onClick={() => setOpen(o => !o)}
+              className={`px-1 rounded border border-surface-elevated text-[10px] leading-4 hover:text-gold-solid focus:outline-none focus-visible:border-gold-solid transition-colors ${open ? 'text-gold-solid' : 'text-labels'}`}
+            >
+              ⋯
+            </button>
+          )}
+          {!weekend && open && (
+            <div role="group" aria-label="Day type" className="basis-full flex flex-col gap-1 mt-1 whitespace-nowrap">
+              {dayTypeChoices.map(c => {
+                const pressed = c.type === mark
+                return (
+                  <button
+                    key={c.label}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => chooseDayType(c.type)}
+                    className={`px-1.5 py-0.5 rounded border text-[10px] text-left focus:outline-none focus-visible:border-gold-solid transition-colors ${pressed ? 'border-gold-solid text-gold-solid' : 'border-surface-elevated text-labels hover:text-gold-solid'}`}
+                  >
+                    {c.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
         {discrepancy && (
           <span className="mobile-hint">Hours don't match. Check activities</span>
         )}
@@ -116,9 +185,9 @@ export default function DayRow({
       {/* Shift blocks */}
       {Array.from({ length: shifts }, (_, i) => {
         const block = entry.timeBlocks[i] ?? { start: '', end: '' }
-        return weekend ? (
+        return offDay ? (
           <td key={i} colSpan={2} className={`${cellPad} text-center text-xs`}>
-            {i === 0 && 'Weekend'}
+            {i === 0 && (mark ? DAY_TYPE_LABEL[mark] : 'Weekend')}
           </td>
         ) : (
           <Fragment key={i}>
@@ -144,7 +213,7 @@ export default function DayRow({
 
       {/* Break */}
       <td className={cellPad}>
-        {!weekend && (
+        {!offDay && (
           <input
             type="number"
             min={0}
@@ -169,21 +238,32 @@ export default function DayRow({
       </td>
 
       {/* Activity columns */}
-      {favouriteActivities.map(act => (
-        <td key={act.id} className={cellPad}>
-          {!weekend && (
-            <input
-              type="number"
-              min={0}
-              step={0.25}
-              value={entry.activityHours[act.id] || ''}
-              onChange={e => updateActivity(act.id, e.target.value)}
-              placeholder="0"
-              className={inputClass}
-            />
-          )}
-        </td>
-      ))}
+      {favouriteActivities.map(act => {
+        const value = entry.activityHours[act.id] || 0
+        if (mark) {
+          // A marked day keeps its hours: shown as text, changed by setting it back to Working day
+          return (
+            <td key={act.id} className={`${cellPad} text-xs font-mono text-center`}>
+              {value > 0 ? value.toFixed(2) : ''}
+            </td>
+          )
+        }
+        return (
+          <td key={act.id} className={cellPad}>
+            {!weekend && (
+              <input
+                type="number"
+                min={0}
+                step={0.25}
+                value={entry.activityHours[act.id] || ''}
+                onChange={e => updateActivity(act.id, e.target.value)}
+                placeholder="0"
+                className={inputClass}
+              />
+            )}
+          </td>
+        )
+      })}
 
       {/* Activity Sigma */}
       <td className={`${cellPad} text-xs font-mono text-center font-medium ${actSigma > 0 ? 'text-white' : ''}`}>

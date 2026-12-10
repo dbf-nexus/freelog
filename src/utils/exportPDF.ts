@@ -2,6 +2,7 @@ import type { Settings, MonthData, MonthFavourites } from '../types'
 import { escapeHtml } from './escapeHtml'
 import { getDaysInMonth, getDayName, getMonthName, isWeekend } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
+import { DAY_TYPE_LABEL, dayTypeOf } from './dayType'
 
 export function exportPDF(
   settings: Settings,
@@ -25,7 +26,7 @@ export function exportPDF(
   }
   totalLogged = Math.round(totalLogged * 100) / 100
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workDaysLeft = countWorkingDaysRemaining(year, month)
+  const workDaysLeft = countWorkingDaysRemaining(year, month, monthData)
   const avgNeeded = workDaysLeft > 0 ? Math.round((remaining / workDaysLeft) * 10) / 10 : 0
 
   // Build shift column headers
@@ -47,6 +48,9 @@ export function exportPDF(
     const dayName = getDayName(year, month, d)
     const entry = monthData[d]
     const ds = `${String(d).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.`
+    // A marked weekday prints like a weekend row and names the mark (a fixed label, not user data)
+    const mark = isWE ? undefined : dayTypeOf(entry)
+    const dayCell = mark ? `<td>${dayName} (${DAY_TYPE_LABEL[mark]})</td>` : `<td>${dayName}</td>`
 
     if (isWE || !entry) {
       const emptyCols = settings.shifts * 2 + 1 + 1 + favActivities.length + 1
@@ -74,10 +78,10 @@ export function exportPDF(
     }
     monthActTotal += actH
 
-    const rowClass = disc ? ' class="disc"' : ''
+    const rowClass = mark ? ' class="weekend"' : disc ? ' class="disc"' : ''
     const dateCell = disc ? `<td><strong>! ${ds}</strong></td>` : `<td>${ds}</td>`
 
-    tableRows += `<tr${rowClass}>${dateCell}<td>${dayName}</td>${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`
+    tableRows += `<tr${rowClass}>${dateCell}${dayCell}${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`
   }
 
   // Total row

@@ -1,4 +1,5 @@
-import type { DayEntry } from '../types'
+import type { DayEntry, DayMap } from '../types'
+import { dayTypeOf } from '../utils/dayType'
 
 /** Parse "HH:MM" to fractional hours. Returns 0 for empty/invalid. */
 function parseTime(t: string): number {
@@ -50,8 +51,11 @@ export function countWorkingDays(year: number, month: number): number {
   return count
 }
 
-/** Count remaining working days from today (inclusive) in a given month/year. */
-export function countWorkingDaysRemaining(year: number, month: number): number {
+/**
+ * Count remaining working days from today (inclusive) in a given month/year.
+ * With monthData, a Mon-Fri day marked as a holiday or a day off is left out.
+ */
+export function countWorkingDaysRemaining(year: number, month: number, monthData?: DayMap): number {
   const today = new Date()
   const todayYear = today.getFullYear()
   const todayMonth = today.getMonth()
@@ -67,7 +71,9 @@ export function countWorkingDaysRemaining(year: number, month: number): number {
 
   for (let d = startDay; d <= daysInMonth; d++) {
     const dow = new Date(year, month, d).getDay()
-    if (dow !== 0 && dow !== 6) count++
+    if (dow === 0 || dow === 6) continue
+    if (dayTypeOf(monthData?.[d])) continue
+    count++
   }
   return count
 }

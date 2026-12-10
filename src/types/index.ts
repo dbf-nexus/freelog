@@ -18,10 +18,14 @@ export interface TimeBlock {
   end: string   // "HH:MM" or ""
 }
 
+export type DayType = 'holiday' | 'dayoff'
+
 export interface DayEntry {
   timeBlocks: TimeBlock[]
   breakMinutes: number
   activityHours: Record<string, number>
+  /** Absent means a working day. */
+  dayType?: DayType
 }
 
 export interface DayMap {
