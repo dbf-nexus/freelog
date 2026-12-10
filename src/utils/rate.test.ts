@@ -29,6 +29,27 @@ describe('earnings', () => {
     expect(earnings(7.75, 12.5)).toBe(96.88)
     expect(earnings(0, 12.5)).toBe(0)
     expect(earnings(160, 99.99)).toBe(15998.4)
+    expect(earnings(10.5, 12.35)).toBe(129.68)
+    expect(earnings(1.5, 12.35)).toBe(18.53)
+    expect(earnings(0.5, 1.13)).toBe(0.57)
+    expect(earnings(0.25, 12.1)).toBe(3.03)
+    expect(earnings(8.75, 12.5)).toBe(109.38)
+    expect(earnings(744, 10000)).toBe(7440000)
+  })
+  it('matches integer math for quarter hours and many rates', () => {
+    const bad: string[] = []
+    for (let i = 0; i <= 160; i++) {
+      for (let j = 0; j <= 714; j++) {
+        const hc = i * 25
+        const rc = 1 + 7 * j
+        const h = hc / 100
+        const r = rc / 100
+        const p = hc * rc
+        const ref = (p - (p % 100)) / 100 + (p % 100 >= 50 ? 1 : 0)
+        if (earnings(h, r) !== ref / 100) bad.push(`${h} x ${r}`)
+      }
+    }
+    expect(bad).toEqual([])
   })
 })
 

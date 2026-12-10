@@ -9,9 +9,10 @@ export function parseHourlyRate(v: unknown): number | undefined {
   return rounded
 }
 
-/** hours × rate, rounded to cents. */
+/** hours × rate in US dollars, rounded to whole cents, half a cent up. Both carry at most two decimals. */
 export function earnings(hours: number, rate: number): number {
-  return Math.round(hours * rate * 100) / 100
+  const cents = Math.round(Math.round(hours * 100) * Math.round(rate * 100) / 100)
+  return cents / 100
 }
 
 /** "$1,234.50" */
