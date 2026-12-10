@@ -255,3 +255,64 @@ describe('parseBackup, freelog_data_years (v1.2.0)', () => {
   })
   it('rejects freelog_data_years that is not an object', () => failsWith(withYears([]), DATA_DAMAGED))
 })
+
+describe('parseBackup, dayType (v1.4.0)', () => {
+  const withDayType = (dayType: unknown) => ({
+    ...backup(),
+    freelog_data: { 11: { 23: day(), 25: { ...day(), dayType } } },
+  })
+  const restoredDay = (raw: unknown, m = 11, d = 25) => {
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    return r.ok ? (r.value.freelog_data[m][d] as unknown as Record<string, unknown>) : undefined
+  }
+
+  it('restores dayType holiday', () => {
+    expect(restoredDay(withDayType('holiday'))).toEqual({ ...day(), dayType: 'holiday' })
+  })
+  it('restores dayType dayoff', () => {
+    expect(restoredDay(withDayType('dayoff'))).toEqual({ ...day(), dayType: 'dayoff' })
+  })
+  it('restores a day with an unknown type without the key', () => {
+    const d = restoredDay(withDayType('sick'))
+    expect(d).toEqual(day())
+    expect(d && 'dayType' in d).toBe(false)
+  })
+  it('restores a day with a numeric type without the key', () => {
+    const d = restoredDay(withDayType(7))
+    expect(d).toEqual(day())
+    expect(d && 'dayType' in d).toBe(false)
+  })
+  it('restores a day with a null type without the key', () => {
+    const d = restoredDay(withDayType(null))
+    expect(d && 'dayType' in d).toBe(false)
+  })
+  it('leaves an unmarked day without the key', () => {
+    const d = restoredDay(withDayType('holiday'), 11, 23)
+    expect(d && 'dayType' in d).toBe(false)
+  })
+  it('restores dayType inside freelog_data_years', () => {
+    const raw = { ...backup(), freelog_data_years: { 2027: { 0: { 1: { ...day(), dayType: 'holiday' } } } } }
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok && r.value.freelog_data_years['2027'][0][1].dayType).toBe('holiday')
+  })
+  it('a backup made before this change restores to exactly the same object as before', () => {
+    // The object parseBackup returned for this file before v1.4.0, written out by hand
+    const before = {
+      freelog_settings: settings(),
+      freelog_data: {
+        0: { 5: day(), 6: day() },
+        11: { 31: day() },
+      },
+      freelog_favourites: { 0: ['a1', 'a2'], 11: ['a1'] },
+      freelog_data_years: { 2027: { 2: { 3: day() } } },
+    }
+    const raw = { ...backup(), freelog_data_years: { 2027: { 2: { 3: day() } } } }
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value).toStrictEqual(roundTrip(before))
+      expect(JSON.stringify(r.value)).not.toContain('dayType')
+    }
+  })
+})

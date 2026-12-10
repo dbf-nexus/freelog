@@ -65,7 +65,10 @@ function parseDay(v: unknown): DayEntry | null {
     else if (isNum(h) && h >= 0) hours[k] = h
     else return null
   }
-  return { timeBlocks: blocks, breakMinutes, activityHours: hours }
+  const out: DayEntry = { timeBlocks: blocks, breakMinutes, activityHours: hours }
+  // Lenient: an unknown dayType (from a later version) is dropped and the day is kept
+  if (v.dayType === 'holiday' || v.dayType === 'dayoff') out.dayType = v.dayType
+  return out
 }
 
 function parseData(v: unknown): MonthData | null {
