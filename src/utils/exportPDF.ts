@@ -5,13 +5,14 @@ import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemain
 
 export function exportPDF(
   settings: Settings,
-  data: MonthData,
+  yearData: MonthData,
   favourites: MonthFavourites,
   month: number,
+  year: number,
 ) {
   const monthName = getMonthName(month)
-  const daysInMonth = getDaysInMonth(settings.year, month)
-  const monthData = data[month] ?? {}
+  const daysInMonth = getDaysInMonth(year, month)
+  const monthData = yearData[month] ?? {}
   const favIds = favourites[month] ?? []
   const favActivities = settings.activities.filter(a => favIds.includes(a.id))
 
@@ -24,7 +25,7 @@ export function exportPDF(
   }
   totalLogged = Math.round(totalLogged * 100) / 100
   const remaining = Math.max(0, settings.monthlyTarget - totalLogged)
-  const workDaysLeft = countWorkingDaysRemaining(settings.year, month)
+  const workDaysLeft = countWorkingDaysRemaining(year, month)
   const avgNeeded = workDaysLeft > 0 ? Math.round((remaining / workDaysLeft) * 10) / 10 : 0
 
   // Build shift column headers
@@ -42,8 +43,8 @@ export function exportPDF(
   for (const act of favActivities) monthActTotals[act.id] = 0
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const isWE = isWeekend(settings.year, month, d)
-    const dayName = getDayName(settings.year, month, d)
+    const isWE = isWeekend(year, month, d)
+    const dayName = getDayName(year, month, d)
     const entry = monthData[d]
     const ds = `${String(d).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.`
 
@@ -95,7 +96,7 @@ export function exportPDF(
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Freelog: ${monthName} ${escapeHtml(settings.year)}</title>
+<title>Freelog: ${monthName} ${escapeHtml(year)}</title>
 <style>
   @page { size: A4 landscape; margin: 12mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -131,7 +132,7 @@ export function exportPDF(
     <p>${escapeHtml(settings.name)}${settings.company ? `, ${escapeHtml(settings.company)}` : ''}</p>
   </div>
   <div class="meta-right">
-    <p><strong>${monthName} ${escapeHtml(settings.year)}</strong></p>
+    <p><strong>${monthName} ${escapeHtml(year)}</strong></p>
     <p>Monthly goal: ${escapeHtml(settings.monthlyTarget)}h</p>
     <p>Export date: ${exportDate}</p>
   </div>

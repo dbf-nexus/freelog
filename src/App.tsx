@@ -16,7 +16,7 @@ const loadExportPDF = () => import('./utils/exportPDF')
 
 function App() {
   const { settings, setSettings, updateSettings } = useSettings()
-  const { data, setDay } = useMonthData()
+  const { getYear, getYears, setDay } = useMonthData(settings?.year)
   const { favourites, setMonthFavourites } = useFavourites()
   const { toasts, addToast, dismissToast } = useToast()
   const backupChecked = useRef(false)
@@ -135,17 +135,17 @@ function App() {
     setMonthFavourites(currentMonth, favouriteIds)
   }
 
-  const handleExportExcel = async () => {
+  const handleExportExcel = async (year: number) => {
     if (!settings) return
     const { exportExcel } = await loadExportExcel()
-    exportExcel(settings, data, favourites)
+    exportExcel(settings, getYear(year), favourites, year)
     handleToast('Excel exported')
   }
 
-  const handleExportPDF = async (month: number) => {
+  const handleExportPDF = async (month: number, year: number) => {
     if (!settings) return
     const { exportPDF } = await loadExportPDF()
-    exportPDF(settings, data, favourites, month)
+    exportPDF(settings, getYear(year), favourites, month, year)
     handleToast('PDF exported')
   }
 
@@ -158,7 +158,8 @@ function App() {
       <InstallBanner />
       <MainView
         settings={settings}
-        data={data}
+        getYear={getYear}
+        years={getYears()}
         favourites={favourites}
         onDayChange={setDay}
         onUpdateSettings={updateSettings}
