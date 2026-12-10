@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { Settings, Activity, MonthData, MonthFavourites } from '../types'
 import { getMonthName } from '../utils/dateUtils'
@@ -36,12 +36,6 @@ export default function SettingsPanel({
   // Profile
   const [nameInput, setNameInput] = useState(settings.name)
   const [companyInput, setCompanyInput] = useState(settings.company)
-
-  // Sync when settings change externally
-  useEffect(() => {
-    setNameInput(settings.name)
-    setCompanyInput(settings.company)
-  }, [settings.name, settings.company])
 
   // Activities
   const [newActivityLabel, setNewActivityLabel] = useState('')

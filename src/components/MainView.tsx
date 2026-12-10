@@ -79,17 +79,19 @@ export default function MainView({
         {' '}&mdash; dbf-nexus.com
       </footer>
 
-      <SettingsPanel
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        data={data}
-        favourites={favourites}
-        onUpdateSettings={onUpdateSettings}
-        onSetSettings={onSetSettings}
-        onSetMonthFavourites={onSetMonthFavourites}
-        onToast={onToast}
-      />
+      {settingsOpen && (
+        <SettingsPanel
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          settings={settings}
+          data={data}
+          favourites={favourites}
+          onUpdateSettings={onUpdateSettings}
+          onSetSettings={onSetSettings}
+          onSetMonthFavourites={onSetMonthFavourites}
+          onToast={onToast}
+        />
+      )}
     </div>
   )
 }
