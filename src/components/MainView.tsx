@@ -67,6 +67,15 @@ export default function MainView({
       </div>
 
       <footer className="px-6 py-4 text-center text-labels text-xs border-t border-surface-elevated">
+        Freelog v{__APP_VERSION__}
+        {' · '}
+        <a
+          href="mailto:info@dbf-nexus.com?subject=Freelog%20feature%20request"
+          className="text-gold-solid hover:text-gold-highlight transition-colors"
+        >
+          Request a feature
+        </a>
+        {' · '}
         Developed by{' '}
         <a
           href="https://dbf-nexus.com"
@@ -76,7 +85,6 @@ export default function MainView({
         >
           DBF Nexus
         </a>
-        {' '}&mdash; dbf-nexus.com
       </footer>
 
       {settingsOpen && (
