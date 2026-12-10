@@ -1,4 +1,4 @@
-﻿import { useEffect, useCallback, useRef } from 'react'
+﻿import { useEffect, useCallback, useRef, useState } from 'react'
 import { useSettings } from './hooks/useSettings'
 import { useMonthData } from './hooks/useMonthData'
 import { useFavourites } from './hooks/useFavourites'
@@ -7,6 +7,9 @@ import OnboardingWizard from './components/OnboardingWizard'
 import MainView from './components/MainView'
 import ToastContainer from './components/Toast'
 import InstallBanner from './components/InstallBanner'
+import WhatsNew from './components/WhatsNew'
+import { RELEASE_NOTES, SEEN_VERSION_KEY, notesToShow } from './utils/releaseNotes'
+import type { ReleaseNote } from './utils/releaseNotes'
 import { triggerBackupDownload } from './utils/backup'
 import { readYear, clearAll, isValidYear } from './utils/yearStore'
 import { countEditToday, countOnboarding, getTracker } from './utils/usage'
@@ -18,6 +21,10 @@ const loadExportPDF = () => import('./utils/exportPDF')
 
 function App() {
   const { settings, setSettings, updateSettings } = useSettings()
+  const [whatsNew, setWhatsNew] = useState<readonly ReleaseNote[] | null>(() => {
+    const notes = notesToShow(localStorage.getItem(SEEN_VERSION_KEY), settings !== null)
+    return notes.length > 0 ? notes : null
+  })
   const { getYear, getYears, setDay } = useMonthData(settings?.year)
   const { favourites, setMonthFavourites } = useFavourites()
   const { toasts, addToast, dismissToast } = useToast()
@@ -145,6 +152,11 @@ function App() {
     window.history.replaceState({}, '', window.location.pathname)
   }, [settings, setDay, addToast])
 
+  const closeWhatsNew = () => {
+    localStorage.setItem(SEEN_VERSION_KEY, __APP_VERSION__)
+    setWhatsNew(null)
+  }
+
   const handleOnboardingComplete = (newSettings: Settings, favouriteIds: string[]) => {
     // Leftovers of a reset done in an old tab must not show under the new base year
     clearAll(localStorage)
@@ -152,6 +164,8 @@ function App() {
     const currentMonth = new Date().getMonth()
     setMonthFavourites(currentMonth, favouriteIds)
     countOnboarding(getTracker())
+    localStorage.setItem(SEEN_VERSION_KEY, __APP_VERSION__)
+    setWhatsNew(null)
   }
 
   const handleExportExcel = async (year: number) => {
@@ -187,7 +201,9 @@ function App() {
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
         onToast={handleToast}
+        onShowWhatsNew={() => setWhatsNew(RELEASE_NOTES)}
       />
+      {whatsNew && <WhatsNew notes={whatsNew} onClose={closeWhatsNew} />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </>
   )
