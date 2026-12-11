@@ -167,6 +167,7 @@ export default function DayRow({
               </span>
             </Tooltip>
           )}
+          <span className="inline-flex items-center gap-1">
           {!weekend && (
             <button
               ref={buttonRef}
@@ -191,6 +192,7 @@ export default function DayRow({
               <path d="M9.5 4l2.5 2.5" />
             </svg>
           </button>
+          </span>
           {!weekend && open && (
             <div role="group" aria-label="Day type" className="basis-full flex flex-col gap-1 mt-1 whitespace-nowrap">
               {dayTypeChoices.map(c => {
