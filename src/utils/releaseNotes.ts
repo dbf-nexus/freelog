@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.7',
+    items: [
+      'Add a short note to any day with the pencil button next to the day, for example what you worked on. A day with a note shows the pencil in gold. Notes stay in your browser and are part of your backups.',
+    ],
+  },
+  {
     version: '1.6',
     items: [
       'Set your hourly rate in Settings and the new Earnings card shows what you earned this month, from the hours of your start and end times. Leave the rate empty and the card stays hidden.',

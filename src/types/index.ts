@@ -30,6 +30,8 @@ export interface DayEntry {
   activityHours: Record<string, number>
   /** Absent means a working day. */
   dayType?: DayType
+  /** Trimmed, at most 300 characters. Absent means no note. */
+  note?: string
 }
 
 export interface DayMap {
