@@ -4,6 +4,7 @@ import type { Settings, MonthData, MonthFavourites, DayEntry } from '../types'
 import Header from './Header'
 import MonthTabs from './MonthTabs'
 import SummaryCards from './SummaryCards'
+import ClockBar from './ClockBar'
 import TimesheetTable from './TimesheetTable'
 import Legend from './Legend'
 import SettingsPanel from './SettingsPanel'
@@ -67,6 +68,7 @@ export default function MainView({
 
       <div className="flex-1">
         <SummaryCards year={activeYear} month={activeMonth} settings={settings} data={yearData} />
+        <ClockBar settings={settings} year={activeYear} month={activeMonth} getYear={getYear} onDayChange={onDayChange} />
         <TimesheetTable
           year={activeYear}
           month={activeMonth}

@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.8',
+    items: [
+      'Clock in and clock out with one button above the timesheet: Freelog fills in today\'s start and end time for you, in the next free shift. A running session stays when you reload or close the page.',
+    ],
+  },
+  {
     version: '1.7',
     items: [
       'Add a short note to any day with the pencil button next to the day, for example what you worked on. A day with a note shows the pencil in gold. Notes stay in your browser and are part of your backups.',
