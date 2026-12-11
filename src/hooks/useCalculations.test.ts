@@ -56,6 +56,22 @@ describe('countWorkingDaysRemaining', () => {
   it('a mark before today changes nothing', () => {
     expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 9: entry('holiday') })).toBe(16)
   })
+  it('a half day off on Monday 14 counts as half', () => {
+    expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 14: entry('halfday') })).toBe(15.5)
+  })
+  it('a half day off today counts as half', () => {
+    expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 10: entry('halfday') })).toBe(15.5)
+  })
+  it('a holiday on 25 and a half day off on 24 give 14.5', () => {
+    const data: DayMap = { 25: entry('holiday'), 24: entry('halfday') }
+    expect(countWorkingDaysRemaining(2026, 11, MON_FRI, data)).toBe(14.5)
+  })
+  it('a half day off on a Saturday changes nothing', () => {
+    expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 12: entry('halfday') })).toBe(16)
+  })
+  it('a half day off before today changes nothing', () => {
+    expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 9: entry('halfday') })).toBe(16)
+  })
   it('ignores an unknown type', () => {
     const data = { 25: { ...entry(), dayType: 'sick' } } as unknown as DayMap
     expect(countWorkingDaysRemaining(2026, 11, MON_FRI, data)).toBe(16)

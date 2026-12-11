@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Settings, MonthData, DayEntry } from '../types'
 import { clockState, clockIn, clockOut, timeOf } from '../utils/clock'
 import { isWorkingDay, workingDaysOf } from '../utils/workingDays'
-import { dayTypeOf } from '../utils/dayType'
+import { dayTypeOf, isFullDayOff } from '../utils/dayType'
 
 interface Props {
   settings: Settings
@@ -30,14 +30,14 @@ export default function ClockBar({ settings, year, month, getYear, onDayChange }
       clearInterval(id)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  })
+  }, [])
 
   const entry = getYear(year)[month]?.[now.getDate()]
   if (
     year !== now.getFullYear() ||
     month !== now.getMonth() ||
     !isWorkingDay(workingDaysOf(settings), year, month, now.getDate()) ||
-    dayTypeOf(entry) !== undefined
+    isFullDayOff(dayTypeOf(entry))
   ) {
     return null
   }
@@ -50,7 +50,7 @@ export default function ClockBar({ settings, year, month, getYear, onDayChange }
     const m = t.getMonth()
     const d = t.getDate()
     const fresh = getYear(y)[m]?.[d]
-    if (!isWorkingDay(workingDaysOf(settings), y, m, d) || dayTypeOf(fresh) !== undefined) return
+    if (!isWorkingDay(workingDaysOf(settings), y, m, d) || isFullDayOff(dayTypeOf(fresh))) return
     const freshState = clockState(fresh, settings.shifts)
     if (freshState.kind !== state.kind) {
       setNow(t)

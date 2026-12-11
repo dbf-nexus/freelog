@@ -22,7 +22,7 @@ export interface TimeBlock {
   end: string   // "HH:MM" or ""
 }
 
-export type DayType = 'holiday' | 'dayoff'
+export type DayType = 'holiday' | 'dayoff' | 'halfday'
 
 export interface DayEntry {
   timeBlocks: TimeBlock[]

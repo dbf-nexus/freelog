@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.9',
+    items: [
+      'Mark a working day as a half day off with the ⋯ button next to the day. It counts as half a day in your working days left, and you can still enter your hours for the half you work.',
+    ],
+  },
+  {
     version: '1.8',
     items: [
       'Clock in and clock out with one button above the timesheet: Freelog fills in today\'s start and end time for you, in the next free shift. A running session stays when you reload or close the page.',

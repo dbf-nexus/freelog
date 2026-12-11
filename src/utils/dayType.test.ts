@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { DayEntry } from '../types'
-import { DAY_TYPE_LABEL, dayTypeOf, withDayType } from './dayType'
+import { DAY_TYPE_LABEL, WORKING_SHARE, dayTypeOf, isFullDayOff, withDayType } from './dayType'
 
 const day = (): DayEntry => ({
   timeBlocks: [{ start: '09:00', end: '12:30' }],
@@ -11,12 +11,32 @@ const day = (): DayEntry => ({
 const raw = (dayType: unknown) => ({ ...day(), dayType }) as unknown as DayEntry
 
 describe('DAY_TYPE_LABEL', () => {
-  it('has the two fixed labels', () => {
-    expect(DAY_TYPE_LABEL).toEqual({ holiday: 'Holiday', dayoff: 'Day off' })
+  it('has the three fixed labels', () => {
+    expect(DAY_TYPE_LABEL).toEqual({ holiday: 'Holiday', dayoff: 'Day off', halfday: 'Half day off' })
+  })
+})
+
+describe('WORKING_SHARE', () => {
+  it('is 0 for a holiday and a day off and 0.5 for a half day off', () => {
+    expect(WORKING_SHARE).toEqual({ holiday: 0, dayoff: 0, halfday: 0.5 })
+  })
+})
+
+describe('isFullDayOff', () => {
+  it('is true for holiday and dayoff', () => {
+    expect(isFullDayOff('holiday')).toBe(true)
+    expect(isFullDayOff('dayoff')).toBe(true)
+  })
+  it('is false for halfday and undefined', () => {
+    expect(isFullDayOff('halfday')).toBe(false)
+    expect(isFullDayOff(undefined)).toBe(false)
   })
 })
 
 describe('dayTypeOf', () => {
+  it('returns halfday', () => {
+    expect(dayTypeOf({ ...day(), dayType: 'halfday' })).toBe('halfday')
+  })
   it('returns holiday', () => {
     expect(dayTypeOf({ ...day(), dayType: 'holiday' })).toBe('holiday')
   })
@@ -44,6 +64,9 @@ describe('dayTypeOf', () => {
 })
 
 describe('withDayType', () => {
+  it('sets halfday', () => {
+    expect(withDayType(day(), 'halfday')).toEqual({ ...day(), dayType: 'halfday' })
+  })
   it('sets the type', () => {
     const r = withDayType(day(), 'holiday')
     expect(r).toEqual({ ...day(), dayType: 'holiday' })
