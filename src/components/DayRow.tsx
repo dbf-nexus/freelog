@@ -1,10 +1,13 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
-import { getDayName, isToday } from '../utils/dateUtils'
+import { getDayName, getMonthName, isToday } from '../utils/dateUtils'
 import { isWorkingDay } from '../utils/workingDays'
 import { DAY_TYPE_LABEL, dayTypeOf, withDayType } from '../utils/dayType'
+import { noteOf, withNote } from '../utils/dayNote'
+import DayNoteDialog from './DayNoteDialog'
 import Tooltip from './Tooltip'
 
 interface Props {
@@ -44,6 +47,21 @@ export default function DayRow({
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const rowRef = useRef<HTMLTableRowElement>(null)
+
+  // Day note: a dialog opened by the pencil button
+  const note = noteOf(entry)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const noteButtonRef = useRef<HTMLButtonElement>(null)
+  const saveNote = (text: string) => {
+    const next = withNote(entry, text)
+    if (noteOf(next) !== note) onChange(next)
+    setNoteOpen(false)
+    noteButtonRef.current?.focus()
+  }
+  const cancelNote = () => {
+    setNoteOpen(false)
+    noteButtonRef.current?.focus()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -149,6 +167,7 @@ export default function DayRow({
               </span>
             </Tooltip>
           )}
+          <span className="inline-flex items-center gap-1">
           {!weekend && (
             <button
               ref={buttonRef}
@@ -161,6 +180,19 @@ export default function DayRow({
               ⋯
             </button>
           )}
+          <button
+            ref={noteButtonRef}
+            type="button"
+            aria-label={note ? `Edit note for ${dayName} ${day}` : `Add note for ${dayName} ${day}`}
+            onClick={() => setNoteOpen(true)}
+            className={`inline-flex items-center justify-center h-[18px] px-1 rounded border focus:outline-none focus-visible:border-gold-solid transition-colors ${note ? 'border-gold-solid text-gold-solid' : 'border-surface-elevated text-labels hover:text-gold-solid'}`}
+          >
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 2.5l2.5 2.5L5 13.5H2.5V11z" />
+              <path d="M9.5 4l2.5 2.5" />
+            </svg>
+          </button>
+          </span>
           {!weekend && open && (
             <div role="group" aria-label="Day type" className="basis-full flex flex-col gap-1 mt-1 whitespace-nowrap">
               {dayTypeChoices.map(c => {
@@ -183,6 +215,16 @@ export default function DayRow({
         {discrepancy && (
           <span className="mobile-hint">Hours don't match. Check activities</span>
         )}
+        {noteOpen &&
+          createPortal(
+            <DayNoteDialog
+              title={`Note for ${dayName} ${day} ${getMonthName(month)}`}
+              note={note ?? ''}
+              onSave={saveNote}
+              onCancel={cancelNote}
+            />,
+            document.body,
+          )}
       </td>
 
       {/* Shift blocks */}

@@ -91,7 +91,7 @@ describe('parseBackup, valid files', () => {
       ...backup(),
       extra: 1,
       freelog_settings: { ...settings(), theme: 'x', activities: [{ id: 'a', label: 'A', colour: '#fff', zzz: 1 }] },
-      freelog_data: { 0: { 5: { ...day(), note: 'x' } } },
+      freelog_data: { 0: { 5: { ...day(), memo: 'x' } } },
     }
     const r = parseBackup(roundTrip(raw))
     expect(r.ok).toBe(true)
@@ -99,7 +99,7 @@ describe('parseBackup, valid files', () => {
       expect(r.value).not.toHaveProperty('extra')
       expect(r.value.freelog_settings).not.toHaveProperty('theme')
       expect(r.value.freelog_settings.activities[0]).not.toHaveProperty('zzz')
-      expect(r.value.freelog_data[0][5]).not.toHaveProperty('note')
+      expect(r.value.freelog_data[0][5]).not.toHaveProperty('memo')
     }
   })
 })
@@ -404,5 +404,40 @@ describe('parseBackup, hourlyRate (v1.6.0)', () => {
       expect(r.value).toStrictEqual(roundTrip(before))
       expect('hourlyRate' in r.value.freelog_settings).toBe(false)
     }
+  })
+})
+
+describe('parseBackup, note (v1.7.0)', () => {
+  const withNote = (note: unknown, extra: Record<string, unknown> = {}) => ({
+    ...backup(),
+    freelog_data: { 11: { 23: day(), 25: { ...day(), ...extra, note } } },
+  })
+  const restoredDay = (raw: unknown, m = 11, d = 25) => {
+    const r = parseBackup(roundTrip(raw))
+    expect(r.ok).toBe(true)
+    return r.ok ? (r.value.freelog_data[m][d] as unknown as Record<string, unknown>) : undefined
+  }
+
+  it('restores a note', () => {
+    expect(restoredDay(withNote('Client call'))).toEqual({ ...day(), note: 'Client call' })
+  })
+  it('trims a note', () => {
+    expect(restoredDay(withNote('  Eid  '))?.note).toBe('Eid')
+  })
+  it('restores dayType and note together', () => {
+    expect(restoredDay(withNote('Eid', { dayType: 'holiday' }))).toEqual({ ...day(), dayType: 'holiday', note: 'Eid' })
+  })
+  it.each([7, null, '', '   '])('drops note %j and keeps the day', bad => {
+    const d = restoredDay(withNote(bad))
+    expect(d).toBeDefined()
+    expect('note' in (d as object)).toBe(false)
+    expect(d).toEqual(day())
+  })
+  it('cuts a long note to 300 characters', () => {
+    expect((restoredDay(withNote('c'.repeat(400)))?.note as string).length).toBe(300)
+  })
+  it('restores a day without a note exactly', () => {
+    const raw = { ...backup(), freelog_data: { 11: { 25: day() } } }
+    expect(restoredDay(raw)).toStrictEqual(day())
   })
 })

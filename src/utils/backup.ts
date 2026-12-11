@@ -2,6 +2,7 @@ import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '.
 import { readAll, isValidYearKey, type YearsData } from './yearStore'
 import { parseWorkingDays } from './workingDays'
 import { parseHourlyRate } from './rate'
+import { noteOf } from './dayNote'
 
 export type ParsedBackup =
   | {
@@ -77,6 +78,9 @@ function parseDay(v: unknown): DayEntry | null {
   const out: DayEntry = { timeBlocks: blocks, breakMinutes, activityHours: hours }
   // Lenient: an unknown dayType (from a later version) is dropped and the day is kept
   if (v.dayType === 'holiday' || v.dayType === 'dayoff') out.dayType = v.dayType
+  // Lenient: a note that is not a string or is blank is dropped, a long one is cut; the day is kept
+  const note = noteOf(v as unknown as DayEntry)
+  if (note !== undefined) out.note = note
   return out
 }
 
