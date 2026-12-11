@@ -2,7 +2,7 @@ import type { Settings, MonthData, MonthFavourites } from '../types'
 import { escapeHtml } from './escapeHtml'
 import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
-import { DAY_TYPE_LABEL, dayTypeOf } from './dayType'
+import { DAY_TYPE_LABEL, dayTypeOf, isFullDayOff } from './dayType'
 import { isWorkingDay, workingDaysOf } from './workingDays'
 
 export function exportPDF(
@@ -50,7 +50,7 @@ export function exportPDF(
     const dayName = getDayName(year, month, d)
     const entry = monthData[d]
     const ds = `${String(d).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.`
-    // A marked working day prints like a weekend row and names the mark (a fixed label, not user data)
+    // A holiday or a day off prints like a weekend row, a half day off like a working day; every mark is named (a fixed label, not user data)
     const mark = working ? dayTypeOf(entry) : undefined
     const dayCell = mark ? `<td>${dayName} (${DAY_TYPE_LABEL[mark]})</td>` : `<td>${dayName}</td>`
 
@@ -81,7 +81,7 @@ export function exportPDF(
     }
     monthActTotal += actH
 
-    const rowClass = (!working || mark) ? ' class="weekend"' : disc ? ' class="disc"' : ''
+    const rowClass = (!working || isFullDayOff(mark)) ? ' class="weekend"' : disc ? ' class="disc"' : ''
     const dateCell = disc ? `<td><strong>! ${ds}</strong></td>` : `<td>${ds}</td>`
 
     tableRows += `<tr${rowClass}>${dateCell}${dayCell}${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`

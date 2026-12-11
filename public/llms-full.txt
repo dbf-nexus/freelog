@@ -10,6 +10,7 @@ Freelog is a free monthly timesheet for freelancers, made by DBF Nexus (https://
 - A monthly goal with the hours left and the hours per day still needed.
 - A year switch: each year is kept separately.
 - Mark a working day as a holiday or a day off. It is left out of the working days left; the monthly goal stays, so the hours per day still needed go up.
+- Mark a working day as a half day off. It counts as half a day in the working days left, and its hours still count.
 - Choose your working days in Settings, for example Sunday to Thursday. Hours entered on any day always count.
 - Set an hourly rate in US dollars in Settings to see what you earned this month, from the hours of your time entries.
 - Add a short note to any day, up to 300 characters. Notes stay in the browser and are part of the backup.

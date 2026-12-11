@@ -1,5 +1,5 @@
 import type { DayEntry, DayMap } from '../types'
-import { dayTypeOf } from '../utils/dayType'
+import { dayTypeOf, WORKING_SHARE } from '../utils/dayType'
 import { isWorkingDay } from '../utils/workingDays'
 
 /** Parse "HH:MM" to fractional hours. Returns 0 for empty/invalid. */
@@ -53,7 +53,7 @@ export function countWorkingDays(year: number, month: number, workingDays: reado
 
 /**
  * Count remaining working days from today (inclusive) in a given month/year.
- * With monthData, a working day marked as a holiday or a day off is left out.
+ * With monthData, a working day marked as a holiday or a day off is left out and a half day off counts as half.
  */
 export function countWorkingDaysRemaining(
   year: number,
@@ -76,8 +76,8 @@ export function countWorkingDaysRemaining(
 
   for (let d = startDay; d <= daysInMonth; d++) {
     if (!isWorkingDay(workingDays, year, month, d)) continue
-    if (dayTypeOf(monthData?.[d])) continue
-    count++
+    const type = dayTypeOf(monthData?.[d])
+    count += type ? WORKING_SHARE[type] : 1
   }
   return count
 }

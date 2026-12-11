@@ -5,7 +5,7 @@ import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
 import { getDayName, getMonthName, isToday } from '../utils/dateUtils'
 import { isWorkingDay } from '../utils/workingDays'
-import { DAY_TYPE_LABEL, dayTypeOf, withDayType } from '../utils/dayType'
+import { DAY_TYPE_LABEL, dayTypeOf, isFullDayOff, withDayType } from '../utils/dayType'
 import { noteOf, withNote } from '../utils/dayNote'
 import DayNoteDialog from './DayNoteDialog'
 import Tooltip from './Tooltip'
@@ -32,9 +32,9 @@ export default function DayRow({
   onChange,
 }: Props) {
   const weekend = !isWorkingDay(workingDays, year, month, day)
-  // A holiday or a day off looks like a weekend row; a non-working day cannot be marked.
+  // A holiday or a day off looks like a weekend row, a half day off stays a working row; a non-working day cannot be marked.
   const mark = weekend ? undefined : dayTypeOf(entry)
-  const offDay = weekend || mark !== undefined
+  const offDay = weekend || isFullDayOff(mark)
   const today = isToday(year, month, day)
   const discrepancy = isDiscrepancy(entry)
   const timeSigma = calcTimeHours(entry)
@@ -43,7 +43,7 @@ export default function DayRow({
   const showEmptyHint = !offDay && !hasAnyStart && timeSigma === 0
   const dayName = getDayName(year, month, day)
 
-  // Day type disclosure: a button with aria-expanded that shows three buttons with aria-pressed
+  // Day type disclosure: a button with aria-expanded that shows four buttons with aria-pressed
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const rowRef = useRef<HTMLTableRowElement>(null)
@@ -89,6 +89,7 @@ export default function DayRow({
   const dayTypeChoices: { type: DayType | undefined; label: string }[] = [
     { type: 'holiday', label: DAY_TYPE_LABEL.holiday },
     { type: 'dayoff', label: DAY_TYPE_LABEL.dayoff },
+    { type: 'halfday', label: DAY_TYPE_LABEL.halfday },
     { type: undefined, label: 'Working day' },
   ]
 
@@ -149,6 +150,15 @@ export default function DayRow({
         {today && (
           <span className="ml-1 text-[9px] bg-gold-solid text-deep-text px-1 rounded font-sans font-semibold">
             today
+          </span>
+        )}
+        {mark === 'halfday' && (
+          <span
+            title="Half day off"
+            aria-label="Half day off"
+            className="ml-1 text-[9px] border border-gold-solid text-gold-solid px-1 rounded font-sans font-semibold"
+          >
+            ½ off
           </span>
         )}
       </td>
