@@ -28,8 +28,8 @@ export interface DayEntry {
   timeBlocks: TimeBlock[]
   breakMinutes: number
   activityHours: Record<string, number>
-  /** Absent means a working day. */
-  dayType?: DayType
+  /** Absent means no mark. On a working day: holiday, dayoff or halfday. On a non-working day: workday (an extra working day). */
+  dayType?: DayType | 'workday'
   /** Trimmed, at most 300 characters. Absent means no note. */
   note?: string
 }

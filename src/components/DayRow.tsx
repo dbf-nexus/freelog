@@ -5,7 +5,7 @@ import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
 import { getDayName, getMonthName, isToday } from '../utils/dateUtils'
 import { isWorkingDay } from '../utils/workingDays'
-import { DAY_TYPE_LABEL, dayTypeOf, isFullDayOff, withDayType } from '../utils/dayType'
+import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, dayTypeOf, isExtraWorkday, isFullDayOff, withDayType } from '../utils/dayType'
 import { noteOf, withNote } from '../utils/dayNote'
 import DayNoteDialog from './DayNoteDialog'
 import Tooltip from './Tooltip'
@@ -31,9 +31,11 @@ export default function DayRow({
   favouriteActivities,
   onChange,
 }: Props) {
-  const weekend = !isWorkingDay(workingDays, year, month, day)
-  // A holiday or a day off looks like a weekend row, a half day off stays a working row; a non-working day cannot be marked.
-  const mark = weekend ? undefined : dayTypeOf(entry)
+  const calendarOff = !isWorkingDay(workingDays, year, month, day)
+  const extra = calendarOff && isExtraWorkday(entry)
+  const weekend = calendarOff && !extra
+  // A holiday or a day off looks like a weekend row, a half day off stays a working row; a non-working day can only be made an extra working day, which is a working row.
+  const mark = calendarOff ? undefined : dayTypeOf(entry)
   const offDay = weekend || isFullDayOff(mark)
   const today = isToday(year, month, day)
   const discrepancy = isDiscrepancy(entry)
@@ -43,7 +45,7 @@ export default function DayRow({
   const showEmptyHint = !offDay && !hasAnyStart && timeSigma === 0
   const dayName = getDayName(year, month, day)
 
-  // Day type disclosure: a button with aria-expanded that shows four buttons with aria-pressed
+  // Day type disclosure: a button with aria-expanded that shows four buttons on a working day and two on a non-working day, with aria-pressed
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const rowRef = useRef<HTMLTableRowElement>(null)
@@ -80,13 +82,16 @@ export default function DayRow({
     buttonRef.current?.focus()
   }
 
-  const chooseDayType = (type: DayType | undefined) => {
+  const chooseDayType = (type: DayType | 'workday' | undefined) => {
     onChange(withDayType(entry, type))
     setOpen(false)
     buttonRef.current?.focus()
   }
 
-  const dayTypeChoices: { type: DayType | undefined; label: string }[] = [
+  const dayTypeChoices: { type: DayType | 'workday' | undefined; label: string }[] = calendarOff ? [
+    { type: 'workday', label: EXTRA_WORKDAY_LABEL },
+    { type: undefined, label: 'Weekend' },
+  ] : [
     { type: 'holiday', label: DAY_TYPE_LABEL.holiday },
     { type: 'dayoff', label: DAY_TYPE_LABEL.dayoff },
     { type: 'halfday', label: DAY_TYPE_LABEL.halfday },
@@ -161,6 +166,15 @@ export default function DayRow({
             ½ off
           </span>
         )}
+        {extra && (
+          <span
+            title="Extra working day"
+            aria-label="Extra working day"
+            className="ml-1 text-[9px] border border-gold-solid text-gold-solid px-1 rounded font-sans font-semibold"
+          >
+            extra
+          </span>
+        )}
       </td>
 
       {/* Day name */}
@@ -178,18 +192,16 @@ export default function DayRow({
             </Tooltip>
           )}
           <span className="inline-flex items-center gap-1">
-          {!weekend && (
-            <button
-              ref={buttonRef}
-              type="button"
-              aria-label={`Day type for ${dayName} ${day}`}
-              aria-expanded={open}
-              onClick={() => setOpen(o => !o)}
-              className={`px-1 rounded border border-surface-elevated text-[10px] leading-4 hover:text-gold-solid focus:outline-none focus-visible:border-gold-solid transition-colors ${open ? 'text-gold-solid' : 'text-labels'}`}
-            >
-              ⋯
-            </button>
-          )}
+          <button
+            ref={buttonRef}
+            type="button"
+            aria-label={`Day type for ${dayName} ${day}`}
+            aria-expanded={open}
+            onClick={() => setOpen(o => !o)}
+            className={`px-1 rounded border border-surface-elevated text-[10px] leading-4 hover:text-gold-solid focus:outline-none focus-visible:border-gold-solid transition-colors ${open ? 'text-gold-solid' : 'text-labels'}`}
+          >
+            ⋯
+          </button>
           <button
             ref={noteButtonRef}
             type="button"
@@ -203,10 +215,10 @@ export default function DayRow({
             </svg>
           </button>
           </span>
-          {!weekend && open && (
+          {open && (
             <div role="group" aria-label="Day type" className="basis-full flex flex-col gap-1 mt-1 whitespace-nowrap">
               {dayTypeChoices.map(c => {
-                const pressed = c.type === mark
+                const pressed = c.type === (calendarOff ? (extra ? 'workday' : undefined) : mark)
                 return (
                   <button
                     key={c.label}

@@ -1,4 +1,5 @@
-import type { Settings } from '../types'
+import type { DayEntry, Settings } from '../types'
+import { isExtraWorkday } from './dayType'
 
 export const DEFAULT_WORKING_DAYS: readonly number[] = [1, 2, 3, 4, 5]
 
@@ -10,6 +11,17 @@ export function workingDaysOf(settings: Pick<Settings, 'workingDays'> | null | u
 /** Whether the date falls on one of the working weekdays. */
 export function isWorkingDay(workingDays: readonly number[], year: number, month: number, day: number): boolean {
   return workingDays.includes(new Date(year, month, day).getDay())
+}
+
+/** Whether the date is worked: a working weekday, or a day stored as an extra working day. Marks (holiday, day off, half day) are read elsewhere. */
+export function isWorkDate(
+  workingDays: readonly number[],
+  year: number,
+  month: number,
+  day: number,
+  entry: DayEntry | undefined,
+): boolean {
+  return isWorkingDay(workingDays, year, month, day) || isExtraWorkday(entry)
 }
 
 /** A valid list (1 to 7 unique integers 0 to 6), sorted ascending, or undefined. */

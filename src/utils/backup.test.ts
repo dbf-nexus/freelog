@@ -273,6 +273,9 @@ describe('parseBackup, dayType (v1.4.0)', () => {
   it('restores dayType halfday', () => {
     expect(restoredDay(withDayType('halfday'))).toEqual({ ...day(), dayType: 'halfday' })
   })
+  it('restores dayType workday', () => {
+    expect(restoredDay(withDayType('workday'))).toEqual({ ...day(), dayType: 'workday' })
+  })
   it('restores dayType dayoff', () => {
     expect(restoredDay(withDayType('dayoff'))).toEqual({ ...day(), dayType: 'dayoff' })
   })

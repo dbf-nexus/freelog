@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.10',
+    items: [
+      'Work on a weekend day, for example a Saturday: click the ⋯ button next to the day and choose Extra working day. You can enter your hours there, they count in your hours logged and hours remaining, and the day counts in your working days left.',
+    ],
+  },
+  {
     version: '1.9',
     items: [
       'Mark a working day as a half day off with the ⋯ button next to the day. It counts as half a day in your working days left, and you can still enter your hours for the half you work.',

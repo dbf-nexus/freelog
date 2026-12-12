@@ -54,6 +54,7 @@ export function countWorkingDays(year: number, month: number, workingDays: reado
 /**
  * Count remaining working days from today (inclusive) in a given month/year.
  * With monthData, a working day marked as a holiday or a day off is left out and a half day off counts as half.
+ * An extra working day on a non-working day counts as one.
  */
 export function countWorkingDaysRemaining(
   year: number,
@@ -75,7 +76,7 @@ export function countWorkingDaysRemaining(
   const startDay = year === todayYear && month === todayMonth ? todayDate : 1
 
   for (let d = startDay; d <= daysInMonth; d++) {
-    if (!isWorkingDay(workingDays, year, month, d)) continue
+    if (!isWorkDate(workingDays, year, month, d, monthData?.[d])) continue
     const type = dayTypeOf(monthData?.[d])
     count += type ? WORKING_SHARE[type] : 1
   }
