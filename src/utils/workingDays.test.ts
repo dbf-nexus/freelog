@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_WORKING_DAYS, isWorkingDay, parseWorkingDays, workingDaysOf } from './workingDays'
+import type { DayEntry } from '../types'
+import { DEFAULT_WORKING_DAYS, isWorkDate, isWorkingDay, parseWorkingDays, workingDaysOf } from './workingDays'
 
 describe('parseWorkingDays', () => {
   it('accepts Monday to Friday', () => {
@@ -60,5 +61,24 @@ describe('isWorkingDay', () => {
   })
   it('Friday 11 December 2026 is a working day with the default list', () => {
     expect(isWorkingDay(DEFAULT_WORKING_DAYS, 2026, 11, 11)).toBe(true)
+  })
+})
+
+describe('isWorkDate', () => {
+  const e = (dayType?: string): DayEntry =>
+    ({ timeBlocks: [], breakMinutes: 0, activityHours: {}, ...(dayType ? { dayType } : {}) }) as unknown as DayEntry
+  it('Saturday 12 December 2026 is not worked without an entry', () => {
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 12, undefined)).toBe(false)
+  })
+  it('Saturday 12 December 2026 is worked with dayType workday', () => {
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 12, e('workday'))).toBe(true)
+  })
+  it('Saturday 12 December 2026 is not worked with dayType holiday', () => {
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 12, e('holiday'))).toBe(false)
+  })
+  it('Monday 14 December 2026 is worked with no entry, workday or holiday (marks are read elsewhere)', () => {
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 14, undefined)).toBe(true)
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 14, e('workday'))).toBe(true)
+    expect(isWorkDate(DEFAULT_WORKING_DAYS, 2026, 11, 14, e('holiday'))).toBe(true)
   })
 })

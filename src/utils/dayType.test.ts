@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { DayEntry } from '../types'
-import { DAY_TYPE_LABEL, WORKING_SHARE, dayTypeOf, isFullDayOff, withDayType } from './dayType'
+import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, WORKING_SHARE, dayTypeOf, isExtraWorkday, isFullDayOff, withDayType } from './dayType'
 
 const day = (): DayEntry => ({
   timeBlocks: [{ start: '09:00', end: '12:30' }],
@@ -89,5 +89,31 @@ describe('withDayType', () => {
     expect(input.dayType).toBe('holiday')
     expect(set).not.toBe(input)
     expect(removed).not.toBe(input)
+  })
+})
+
+describe('extra working day', () => {
+  it('has the fixed label Extra working day', () => {
+    expect(EXTRA_WORKDAY_LABEL).toBe('Extra working day')
+  })
+  it('isExtraWorkday is true only for the stored value workday', () => {
+    expect(isExtraWorkday(raw('workday'))).toBe(true)
+    expect(isExtraWorkday(raw('holiday'))).toBe(false)
+    expect(isExtraWorkday(raw('halfday'))).toBe(false)
+    expect(isExtraWorkday(day())).toBe(false)
+    expect(isExtraWorkday(raw(null))).toBe(false)
+    expect(isExtraWorkday(raw('Workday'))).toBe(false)
+    expect(isExtraWorkday(null as unknown as DayEntry)).toBe(false)
+    expect(isExtraWorkday(undefined)).toBe(false)
+  })
+  it('dayTypeOf returns undefined for workday', () => {
+    expect(dayTypeOf(raw('workday'))).toBeUndefined()
+  })
+  it('withDayType sets workday and removes it with undefined', () => {
+    const set = withDayType(day(), 'workday')
+    expect(set).toEqual({ ...day(), dayType: 'workday' })
+    const removed = withDayType(set, undefined)
+    expect('dayType' in removed).toBe(false)
+    expect(removed).toEqual(day())
   })
 })

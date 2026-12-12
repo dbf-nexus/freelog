@@ -56,6 +56,24 @@ describe('countWorkingDaysRemaining', () => {
   it('a mark before today changes nothing', () => {
     expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 9: entry('holiday') })).toBe(16)
   })
+  describe('extra working day', () => {
+    const extra = (): DayEntry => ({ ...entry(), dayType: 'workday' })
+    it('on Saturday 12 gives 17', () => {
+      expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 12: extra() })).toBe(17)
+    })
+    it('on Saturday 12 and Sunday 20 gives 18', () => {
+      expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 12: extra(), 20: extra() })).toBe(18)
+    })
+    it('on Saturday 5, before today, gives 16', () => {
+      expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 5: extra() })).toBe(16)
+    })
+    it('workday on Monday 14, a working day, gives 16', () => {
+      expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 14: extra() })).toBe(16)
+    })
+    it('holiday on Saturday 12 gives 16', () => {
+      expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 12: entry('holiday') })).toBe(16)
+    })
+  })
   it('a half day off on Monday 14 counts as half', () => {
     expect(countWorkingDaysRemaining(2026, 11, MON_FRI, { 14: entry('halfday') })).toBe(15.5)
   })

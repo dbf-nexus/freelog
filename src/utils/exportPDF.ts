@@ -2,8 +2,8 @@ import type { Settings, MonthData, MonthFavourites } from '../types'
 import { escapeHtml } from './escapeHtml'
 import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
-import { DAY_TYPE_LABEL, dayTypeOf, isFullDayOff } from './dayType'
-import { isWorkingDay, workingDaysOf } from './workingDays'
+import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, dayTypeOf, isFullDayOff } from './dayType'
+import { isWorkDate, isWorkingDay, workingDaysOf } from './workingDays'
 
 export function exportPDF(
   settings: Settings,
@@ -46,13 +46,15 @@ export function exportPDF(
   for (const act of favActivities) monthActTotals[act.id] = 0
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const working = isWorkingDay(wd, year, month, d)
-    const dayName = getDayName(year, month, d)
     const entry = monthData[d]
+    const working = isWorkDate(wd, year, month, d, entry)
+    const extra = working && !isWorkingDay(wd, year, month, d)
+    const dayName = getDayName(year, month, d)
     const ds = `${String(d).padStart(2, '0')}.${String(month + 1).padStart(2, '0')}.`
-    // A holiday or a day off prints like a weekend row, a half day off like a working day; every mark is named (a fixed label, not user data)
+    // A holiday or a day off prints like a weekend row, a half day off like a working day, an extra working day like a working day; every mark is named (a fixed label, not user data)
     const mark = working ? dayTypeOf(entry) : undefined
-    const dayCell = mark ? `<td>${dayName} (${DAY_TYPE_LABEL[mark]})</td>` : `<td>${dayName}</td>`
+    const label = mark ? DAY_TYPE_LABEL[mark] : extra ? EXTRA_WORKDAY_LABEL : undefined
+    const dayCell = label ? `<td>${dayName} (${label})</td>` : `<td>${dayName}</td>`
 
     // Data wins over the calendar: only a day without an entry is an empty row
     if (!entry) {

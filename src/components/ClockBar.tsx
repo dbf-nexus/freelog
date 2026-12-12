@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Settings, MonthData, DayEntry } from '../types'
 import { clockState, clockIn, clockOut, timeOf } from '../utils/clock'
-import { isWorkingDay, workingDaysOf } from '../utils/workingDays'
+import { isWorkDate, workingDaysOf } from '../utils/workingDays'
 import { dayTypeOf, isFullDayOff } from '../utils/dayType'
 
 interface Props {
@@ -36,7 +36,7 @@ export default function ClockBar({ settings, year, month, getYear, onDayChange }
   if (
     year !== now.getFullYear() ||
     month !== now.getMonth() ||
-    !isWorkingDay(workingDaysOf(settings), year, month, now.getDate()) ||
+    !isWorkDate(workingDaysOf(settings), year, month, now.getDate(), entry) ||
     isFullDayOff(dayTypeOf(entry))
   ) {
     return null
@@ -50,7 +50,7 @@ export default function ClockBar({ settings, year, month, getYear, onDayChange }
     const m = t.getMonth()
     const d = t.getDate()
     const fresh = getYear(y)[m]?.[d]
-    if (!isWorkingDay(workingDaysOf(settings), y, m, d) || isFullDayOff(dayTypeOf(fresh))) return
+    if (!isWorkDate(workingDaysOf(settings), y, m, d, fresh) || isFullDayOff(dayTypeOf(fresh))) return
     const freshState = clockState(fresh, settings.shifts)
     if (freshState.kind !== state.kind) {
       setNow(t)
