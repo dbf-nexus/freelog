@@ -1,6 +1,6 @@
 import type { DayEntry, DayMap } from '../types'
 import { dayTypeOf, WORKING_SHARE } from '../utils/dayType'
-import { isWorkingDay } from '../utils/workingDays'
+import { isWorkDate, isWorkingDay } from '../utils/workingDays'
 
 /** Parse "HH:MM" to fractional hours. Returns 0 for empty/invalid. */
 function parseTime(t: string): number {
