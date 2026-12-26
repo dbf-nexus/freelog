@@ -3,7 +3,7 @@ import { dayTypeOf, WORKING_SHARE } from '../utils/dayType'
 import { isWorkDate, isWorkingDay } from '../utils/workingDays'
 
 /** Parse "HH:MM" to fractional hours. Returns 0 for empty/invalid. */
-function parseTime(t: string): number {
+export function parseTime(t: string): number {
   if (!t) return 0
   const [h, m] = t.split(':').map(Number)
   if (isNaN(h) || isNaN(m)) return 0

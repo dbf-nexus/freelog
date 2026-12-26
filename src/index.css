@@ -27,6 +27,7 @@
   --color-amber-tint: var(--amber-tint);
   --color-gold-tint: var(--gold-tint);
   --color-rose: var(--rose);
+  --color-emerald: var(--emerald);
 
   /* Fonts */
   --font-display: var(--font-display);

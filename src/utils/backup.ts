@@ -2,6 +2,7 @@ import type { Settings, Activity, MonthData, DayEntry, MonthFavourites } from '.
 import { readAll, isValidYearKey, type YearsData } from './yearStore'
 import { parseWorkingDays } from './workingDays'
 import { parseHourlyRate } from './rate'
+import { parseFlextime } from './flextime'
 import { noteOf } from './dayNote'
 import { dayTypeOf, isExtraWorkday } from './dayType'
 
@@ -55,6 +56,9 @@ function parseSettings(v: unknown): Settings | null {
   // Lenient: an invalid hourlyRate is dropped and the settings are kept (no rate)
   const hourlyRate = parseHourlyRate(v.hourlyRate)
   if (hourlyRate !== undefined) out.hourlyRate = hourlyRate
+  // Lenient: an invalid flextime is dropped and the settings are kept (no flextime account)
+  const flextime = parseFlextime(v.flextime)
+  if (flextime) out.flextime = flextime
   return out
 }
 

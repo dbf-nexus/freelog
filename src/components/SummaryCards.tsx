@@ -1,9 +1,10 @@
 ﻿import type { MonthData, Settings } from '../types'
 import { calcTimeHours } from '../hooks/useCalculations'
 import { countWorkingDaysRemaining } from '../hooks/useCalculations'
-import { getDaysInMonth } from '../utils/dateUtils'
+import { getDaysInMonth, getMonthName } from '../utils/dateUtils'
 import { workingDaysOf } from '../utils/workingDays'
 import { parseHourlyRate, earnings, formatUsd } from '../utils/rate'
+import { parseFlextime, flextimeOf, formatBalance } from '../utils/flextime'
 import { InfoIcon } from './Tooltip'
 
 interface Props {
@@ -11,9 +12,12 @@ interface Props {
   month: number
   settings: Settings
   data: MonthData
+  getYear: (year: number) => MonthData
 }
 
-export default function SummaryCards({ year, month, settings, data }: Props) {
+const dayMonth = (d: Date) => `${d.getDate()} ${getMonthName(d.getMonth()).slice(0, 3)}`
+
+export default function SummaryCards({ year, month, settings, data, getYear }: Props) {
   const monthData = data[month] ?? {}
   const daysInMonth = getDaysInMonth(year, month)
 
@@ -32,6 +36,23 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
 
   const rate = parseHourlyRate(settings.hourlyRate)
 
+  const flextime = parseFlextime(settings.flextime)
+  let flexCard: { value: string; tone: string; hint: string } | undefined
+  if (flextime?.enabled) {
+    const view = flextimeOf(flextime, workingDaysOf(settings), getYear, year, month, new Date())
+    const [sy, sm, sd] = flextime.startDate.split('-').map(Number)
+    const start = `${sd} ${getMonthName(sm - 1).slice(0, 3)} ${sy}`
+    const balance = view.kind === 'before' ? 0 : view.balance
+    flexCard = {
+      value: view.kind === 'before' ? '-' : formatBalance(view.balance),
+      tone: balance > 0 ? 'text-emerald' : balance < 0 ? 'text-rose' : 'text-labels',
+      hint:
+        view.kind === 'counting'
+          ? `${formatBalance(view.monthChange)} in ${getMonthName(month).slice(0, 3)}, up to ${dayMonth(view.asOf)}`
+          : `counts from ${start}`,
+    }
+  }
+
   const cards: {
     label: string
     value: string
@@ -39,6 +60,8 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
     warn: boolean
     tooltip?: string
     hint: string
+    /** Replaces the colour that accent and warn give */
+    tone?: string
   }[] = [
     {
       label: 'Hours logged',
@@ -88,14 +111,18 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
       warn: false,
       hint: 'set in Settings',
     },
+    // Last, so no other card changes its column
+    ...(flexCard ? [{ label: 'Flextime', accent: false, warn: false, ...flexCard }] : []),
   ]
 
   return (
     <div
       className={
-        rate !== undefined
-          ? 'grid grid-cols-3 gap-3 px-4 py-4 lg:grid-cols-6'
-          : 'grid grid-cols-3 gap-3 px-4 py-4 sm:grid-cols-5'
+        cards.length === 7
+          ? 'grid grid-cols-3 gap-3 px-4 py-4 sm:grid-cols-4 lg:grid-cols-7'
+          : cards.length === 6
+            ? 'grid grid-cols-3 gap-3 px-4 py-4 lg:grid-cols-6'
+            : 'grid grid-cols-3 gap-3 px-4 py-4 sm:grid-cols-5'
       }
     >
       {cards.map(c => (
@@ -109,18 +136,23 @@ export default function SummaryCards({ year, month, settings, data }: Props) {
           </p>
           <p
             className={`font-display font-bold ${
-              c.label === 'Earnings' ? 'text-lg sm:text-2xl wrap-anywhere' : 'text-2xl'
+              c.label === 'Earnings' || c.label === 'Flextime' ? 'text-lg sm:text-2xl wrap-anywhere' : 'text-2xl'
             } ${
-              c.warn
-                ? 'text-rose'
-                : c.accent
-                  ? 'text-gold-solid'
-                  : 'text-labels'
+              c.tone
+                ? c.tone
+                : c.warn
+                  ? 'text-rose'
+                  : c.accent
+                    ? 'text-gold-solid'
+                    : 'text-labels'
             }`}
           >
             {c.value}
           </p>
-          <p className="summary-hint">{c.hint}</p>
+          {/* The flextime hint carries the meaning of the card, so it is readable and shows at every width */}
+          <p className={c.label === 'Flextime' ? 'mt-1 text-[11px] leading-tight text-body-text' : 'summary-hint'}>
+            {c.hint}
+          </p>
         </div>
       ))}
     </div>

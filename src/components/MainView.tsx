@@ -67,7 +67,7 @@ export default function MainView({
       />
 
       <div className="flex-1">
-        <SummaryCards year={activeYear} month={activeMonth} settings={settings} data={yearData} />
+        <SummaryCards year={activeYear} month={activeMonth} settings={settings} data={yearData} getYear={getYear} />
         <ClockBar settings={settings} year={activeYear} month={activeMonth} getYear={getYear} onDayChange={onDayChange} />
         <TimesheetTable
           year={activeYear}
