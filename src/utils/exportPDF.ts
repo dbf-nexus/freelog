@@ -79,7 +79,7 @@ export function exportPDF(
     for (const act of favActivities) {
       const h = entry.activityHours[act.id] || 0
       monthActTotals[act.id] += h
-      actCells += `<td>${h > 0 ? h.toFixed(1) : ''}</td>`
+      actCells += `<td>${h > 0 ? h.toFixed(2) : ''}</td>`
     }
     monthActTotal += actH
 
@@ -89,13 +89,13 @@ export function exportPDF(
     tableRows += `<tr${rowClass}>${dateCell}${dayCell}${shiftCells}<td>${entry.breakMinutes > 0 ? escapeHtml(entry.breakMinutes) : ''}</td><td class="sigma">${timeH > 0 ? timeH.toFixed(2) : ''}</td>${actCells}<td class="sigma">${actH > 0 ? actH.toFixed(2) : ''}</td></tr>\n`
   }
 
-  // Total row
+  // Total row: the label spans date, day, every shift's start and end, and the break
   let totalActCells = ''
   for (const act of favActivities) {
     const t = monthActTotals[act.id]
     totalActCells += `<td>${t > 0 ? (Math.round(t * 100) / 100).toFixed(2) : ''}</td>`
   }
-  tableRows += `<tr class="total-row"><td colspan="${2 + settings.shifts * 2 + 2}"><strong>MONTHLY TOTAL</strong></td><td class="sigma"><strong>${(Math.round(monthTimeTotal * 100) / 100).toFixed(2)}</strong></td>${totalActCells}<td class="sigma"><strong>${(Math.round(monthActTotal * 100) / 100).toFixed(2)}</strong></td></tr>\n`
+  tableRows += `<tr class="total-row"><td colspan="${2 + settings.shifts * 2 + 1}"><strong>MONTHLY TOTAL</strong></td><td class="sigma"><strong>${(Math.round(monthTimeTotal * 100) / 100).toFixed(2)}</strong></td>${totalActCells}<td class="sigma"><strong>${(Math.round(monthActTotal * 100) / 100).toFixed(2)}</strong></td></tr>\n`
 
   // Shift column headers
   const shiftHeaderCells = shiftHeaders.map(h => `<th>${h}</th>`).join('')
@@ -120,7 +120,7 @@ export function exportPDF(
   .summary-item .lbl { font-size: 6pt; text-transform: uppercase; color: #888; letter-spacing: 0.3px; }
   .summary-item .val { font-size: 12pt; font-weight: 700; color: #000; }
   table { width: 100%; border-collapse: collapse; font-size: 7pt; }
-  th { background: #1a1a2e; color: #fff; font-weight: 600; padding: 2mm 1.5mm; text-align: center; font-size: 6.5pt; white-space: nowrap; border: 0.5px solid #333; }
+  th { background: #1a1a2e; color: #fff; font-weight: 600; padding: 2mm 1.5mm; text-align: center; font-size: 6.5pt; white-space: normal; overflow-wrap: break-word; border: 0.5px solid #333; }
   td { padding: 1.5mm 1.5mm; text-align: center; border: 0.5px solid #e0e0e0; }
   tr:nth-child(even) { background: #f8f8f8; }
   tr.weekend td { background: #eeeeee; color: #888; font-style: italic; }
@@ -130,11 +130,13 @@ export function exportPDF(
   td.sigma { background: #f0f4ff; font-weight: 600; }
   .print-footer { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid #ddd; font-size: 6.5pt; color: #888; text-align: center; line-height: 1.6; }
   @media print { .no-print { display: none; } }
-  .print-btn { position: fixed; top: 10px; right: 10px; padding: 8px 18px; background: #b8960c; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  @media screen { body { padding-top: 54px; } }
+  .toolbar { position: fixed; top: 0; left: 0; right: 0; padding: 10px; text-align: right; background: #fff; }
+  .print-btn { padding: 8px 18px; background: #b8960c; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
 </style>
 </head>
 <body>
-<button class="print-btn no-print" onclick="window.print()">Save as PDF</button>
+<div class="toolbar no-print"><button class="print-btn" onclick="window.print()">Save as PDF</button></div>
 <div class="page-header">
   <div class="meta-left">
     <h1>Free<span>log</span></h1>
@@ -150,7 +152,7 @@ export function exportPDF(
 <div class="summary">
   <div class="summary-item"><div class="lbl">Monthly goal</div><div class="val">${escapeHtml(settings.monthlyTarget)}h</div></div>
   <div class="summary-item"><div class="lbl">Total logged</div><div class="val">${totalLogged}h</div></div>
-  <div class="summary-item"><div class="lbl">Hours remaining</div><div class="val">${remaining}h</div></div>
+  <div class="summary-item"><div class="lbl">Hours remaining</div><div class="val">${Math.round(remaining * 100) / 100}h</div></div>
   <div class="summary-item"><div class="lbl">Working days left</div><div class="val">${workDaysLeft}</div></div>
   <div class="summary-item"><div class="lbl">Avg hrs/day needed</div><div class="val">${avgNeeded}h</div></div>
 </div>
