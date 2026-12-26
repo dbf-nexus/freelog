@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 interface TooltipProps {
   text: string
   children: ReactNode
-  position?: 'top' | 'bottom' | 'right'
+  position?: 'top' | 'bottom' | 'bottom-end' | 'right'
 }
 
 export default function Tooltip({ text, children, position = 'top' }: TooltipProps) {
@@ -19,7 +19,7 @@ export default function Tooltip({ text, children, position = 'top' }: TooltipPro
 
 interface InfoIconProps {
   text: string
-  position?: 'top' | 'bottom' | 'right'
+  position?: 'top' | 'bottom' | 'bottom-end' | 'right'
 }
 
 export function InfoIcon({ text, position = 'top' }: InfoIconProps) {

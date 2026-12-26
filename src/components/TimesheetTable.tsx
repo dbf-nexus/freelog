@@ -41,6 +41,7 @@ export default function TimesheetTable({
   return (
     <div className="overflow-x-auto px-4">
       <table className="w-full border-collapse text-sm">
+        {/* The marks in this row open downwards: the box around the table scrolls sideways and cuts off what stands above it */}
         <thead>
           <tr className="bg-surface border-b border-surface-elevated">
             <th className="px-2 py-2 text-left text-[10px] text-eyebrows uppercase tracking-wider font-medium w-12">
@@ -56,10 +57,10 @@ export default function TimesheetTable({
                   <span className="inline-flex items-center gap-1 justify-center">
                     Start {shifts > 1 ? i + 1 : ''}
                     {i === 0 && (
-                      <InfoIcon text="Enter the time you started and stopped working" />
+                      <InfoIcon text="Enter the time you started and stopped working" position="bottom" />
                     )}
                     {i >= settings.shifts && (
-                      <InfoIcon text="This shift is switched off in Settings. It stays here while this month has times in it." />
+                      <InfoIcon text="This shift is switched off in Settings. It stays here while this month has times in it." position="bottom" />
                     )}
                   </span>
                 </th>
@@ -71,13 +72,13 @@ export default function TimesheetTable({
             <th className="px-2 py-2 text-center text-[10px] text-eyebrows uppercase tracking-wider font-medium">
               <span className="inline-flex items-center gap-1 justify-center">
                 Break
-                <InfoIcon text="Total break time in minutes, e.g. 30 for a half-hour lunch" />
+                <InfoIcon text="Total break time in minutes, e.g. 30 for a half-hour lunch" position="bottom" />
               </span>
             </th>
             <th className="px-2 py-2 text-center text-[10px] text-gold-solid uppercase tracking-wider font-semibold">
               <span className="inline-flex items-center gap-1 justify-center">
                 Total Hours
-                <InfoIcon text="Hours worked today, calculated from your start/end times minus break" />
+                <InfoIcon text="Hours worked today, calculated from your start/end times minus break" position="bottom" />
               </span>
             </th>
             {/* Activity headers */}
@@ -89,14 +90,14 @@ export default function TimesheetTable({
               >
                 <span className="inline-flex items-center gap-1 justify-center">
                   {act.label}
-                  <InfoIcon text="Log how many hours you spent on this activity today" />
+                  <InfoIcon text="Log how many hours you spent on this activity today" position="bottom" />
                 </span>
               </th>
             ))}
             <th className="px-2 py-2 text-center text-[10px] text-gold-solid uppercase tracking-wider font-semibold">
               <span className="inline-flex items-center gap-1 justify-center">
                 Activity Total
-                <InfoIcon text="Sum of all your activity hours. Should match Total Hours. Any difference is flagged." />
+                <InfoIcon text="Sum of all your activity hours. Should match Total Hours. Any difference is flagged." position="bottom-end" />
               </span>
             </th>
           </tr>
