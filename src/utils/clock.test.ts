@@ -80,3 +80,24 @@ describe('clockOut', () => {
     expect(e).toEqual(copy)
   })
 })
+
+describe('a shift that is switched off', () => {
+  const second = { start: '13:00', end: '17:00' }
+
+  it('is kept by clockIn', () => {
+    const day: DayEntry = { timeBlocks: [{ start: '', end: '' }, second], breakMinutes: 0, activityHours: {} }
+    expect(clockIn(day, 1, '08:00').timeBlocks).toEqual([{ start: '08:00', end: '' }, second])
+  })
+
+  it('is kept by clockOut', () => {
+    const day: DayEntry = { timeBlocks: [{ start: '08:00', end: '' }, second], breakMinutes: 0, activityHours: {} }
+    expect(clockOut(day, 1, '12:00').timeBlocks).toEqual([{ start: '08:00', end: '12:00' }, second])
+  })
+
+  it('does not run and is not free', () => {
+    const full = { start: '08:00', end: '12:00' }
+    const day = (hidden: { start: string; end: string }): DayEntry => ({ timeBlocks: [full, hidden], breakMinutes: 0, activityHours: {} })
+    expect(clockState(day({ start: '13:00', end: '' }), 1)).toEqual({ kind: 'full' })
+    expect(clockState(day({ start: '', end: '' }), 1)).toEqual({ kind: 'full' })
+  })
+})
