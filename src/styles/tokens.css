@@ -32,6 +32,7 @@
   --amber-tint: rgba(232, 197, 71, 0.08);
   --gold-tint: rgba(232, 197, 71, 0.06);
   --rose: #f43f5e;
+  --emerald: #10b981;
 
   /* Gold gradient */
   --gold-gradient: linear-gradient(135deg, #5a4418 0%, #a8822c 15%, #e8c547 32%, #faecb4 50%, #e8c547 68%, #a8822c 85%, #5a4418 100%);

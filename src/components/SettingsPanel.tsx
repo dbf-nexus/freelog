@@ -1,11 +1,12 @@
 ﻿import { useState, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
-import type { Settings, Activity, MonthFavourites } from '../types'
+import type { Settings, Flextime, Activity, MonthFavourites } from '../types'
 import { getMonthName } from '../utils/dateUtils'
 import { triggerBackupDownload, parseBackup, type ParsedBackup } from '../utils/backup'
 import { activityHasHours, replaceAll, clearAll, yearsLostByRestore } from '../utils/yearStore'
 import { workingDaysOf } from '../utils/workingDays'
 import { parseHourlyRate } from '../utils/rate'
+import { parseFlextime, parseBalance, formatBalance } from '../utils/flextime'
 import { InfoIcon } from './Tooltip'
 
 const COLOUR_PRESETS = [
@@ -48,6 +49,13 @@ export default function SettingsPanel({
   // Profile
   const [rateText, setRateText] = useState(() => (settings.hourlyRate === undefined ? '' : String(settings.hourlyRate)))
   const [rateError, setRateError] = useState(false)
+  const flextime = parseFlextime(settings.flextime)
+  const [flexHours, setFlexHours] = useState(() => (flextime ? String(flextime.hoursPerWeek) : ''))
+  const [flexHoursError, setFlexHoursError] = useState(false)
+  const [flexStart, setFlexStart] = useState(() => flextime?.startDate ?? '')
+  const [flexStartError, setFlexStartError] = useState(false)
+  const [flexOpening, setFlexOpening] = useState(() => (flextime ? formatBalance(flextime.openingMinutes) : ''))
+  const [flexOpeningError, setFlexOpeningError] = useState(false)
   const [nameInput, setNameInput] = useState(settings.name)
   const [companyInput, setCompanyInput] = useState(settings.company)
 
@@ -129,6 +137,45 @@ export default function SettingsPanel({
     } else {
       setRateError(true)
     }
+  }
+  /** The first time sets the account up from today; after that it only switches, so no value is lost. */
+  const toggleFlextime = () => {
+    if (flextime) {
+      onUpdateSettings({ flextime: { ...flextime, enabled: !flextime.enabled } })
+      return
+    }
+    const t = new Date()
+    const p = (n: number) => String(n).padStart(2, '0')
+    const first: Flextime = {
+      enabled: true,
+      hoursPerWeek: 40,
+      startDate: `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`,
+      openingMinutes: 0,
+    }
+    setFlexHours('40')
+    setFlexStart(first.startDate)
+    setFlexOpening('0:00')
+    onUpdateSettings({ flextime: first })
+  }
+  /** Saves a changed field when the whole object is valid. Returns whether it was. */
+  const saveFlextime = (partial: Partial<Flextime>): boolean => {
+    const next = flextime && parseFlextime({ ...flextime, ...partial })
+    if (next) onUpdateSettings({ flextime: next })
+    return next !== undefined
+  }
+  const handleFlexHoursChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const text = e.target.value
+    setFlexHours(text)
+    setFlexHoursError(text === '' || !saveFlextime({ hoursPerWeek: Number(text) }))
+  }
+  const handleFlexStartChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFlexStart(e.target.value)
+    setFlexStartError(!saveFlextime({ startDate: e.target.value }))
+  }
+  const handleFlexOpeningChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFlexOpening(e.target.value)
+    const minutes = parseBalance(e.target.value)
+    setFlexOpeningError(minutes === undefined || !saveFlextime({ openingMinutes: minutes }))
   }
   const toggleWorkingDay = (dow: number, checked: boolean) => {
     const next = checked ? [...workingDays, dow] : workingDays.filter(d => d !== dow)
@@ -419,6 +466,98 @@ export default function SettingsPanel({
                   <p className="text-rose text-xs mt-1">Enter a rate from 0.01 to 10,000, or leave it empty.</p>
                 )}
               </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={flextime?.enabled === true}
+                aria-labelledby="flextime-label"
+                aria-describedby="flextime-hint"
+                onClick={toggleFlextime}
+                className="w-full text-left p-3 rounded-lg border border-surface-elevated hover:border-labels transition-colors flex items-start gap-3"
+              >
+                <span
+                  aria-hidden
+                  className={`mt-0.5 w-10 h-6 rounded-full flex-shrink-0 relative transition-colors ${
+                    flextime?.enabled ? 'bg-gold-solid' : 'bg-surface-elevated'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${
+                      flextime?.enabled ? 'left-[18px]' : 'left-0.5'
+                    }`}
+                  />
+                </span>
+                <span className="flex-1">
+                  <span id="flextime-label" className={`block text-sm font-medium ${flextime?.enabled ? 'text-white' : 'text-body-text'}`}>
+                    Flextime account
+                  </span>
+                  <span id="flextime-hint" className="block text-labels text-xs mt-1 leading-relaxed">
+                    Counts the hours you work above or below your contract, day by day.
+                  </span>
+                </span>
+              </button>
+              {flextime?.enabled && (
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="flextime-hours" className="block text-labels text-xs mb-1">Contract hours per week</label>
+                    <input
+                      id="flextime-hours"
+                      type="number"
+                      inputMode="decimal"
+                      min={1}
+                      max={80}
+                      step={0.01}
+                      value={flexHours}
+                      onChange={handleFlexHoursChange}
+                      aria-invalid={flexHoursError}
+                      aria-describedby={flexHoursError ? 'flextime-hours-error' : undefined}
+                      className={inputClass}
+                    />
+                    {flexHoursError && (
+                      <p id="flextime-hours-error" className="text-rose text-xs mt-1">Enter 1 to 80 hours.</p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="flextime-start" className="block text-labels text-xs mb-1">Count from</label>
+                    <input
+                      id="flextime-start"
+                      type="date"
+                      min="2000-01-01"
+                      max="2100-12-31"
+                      value={flexStart}
+                      onChange={handleFlexStartChange}
+                      aria-invalid={flexStartError}
+                      aria-describedby={flexStartError ? 'flextime-start-error' : undefined}
+                      className={`${inputClass} [color-scheme:dark]`}
+                    />
+                    {flexStartError && (
+                      <p id="flextime-start-error" className="text-rose text-xs mt-1">Choose a date from 2000 to 2100.</p>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor="flextime-opening" className="block text-labels text-xs mb-1">Opening balance (h:mm)</label>
+                    <input
+                      id="flextime-opening"
+                      type="text"
+                      value={flexOpening}
+                      onChange={handleFlexOpeningChange}
+                      aria-invalid={flexOpeningError}
+                      aria-describedby={flexOpeningError ? 'flextime-opening-error' : undefined}
+                      className={inputClass}
+                    />
+                    {flexOpeningError && (
+                      <p id="flextime-opening-error" className="text-rose text-xs mt-1">
+                        Enter a balance such as 12:30 or -2:00.
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-labels text-xs leading-relaxed">
+                    Every working day up to yesterday counts, also one without hours. On holidays and days off, no hours
+                    are due. Before you change your contract hours or working days, note your balance. Then count from
+                    the first day of the new hours and enter your balance up to the day before.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 

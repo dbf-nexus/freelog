@@ -447,3 +447,29 @@ describe('parseBackup, note (v1.7.0)', () => {
     expect(restoredDay(raw)).toStrictEqual(day())
   })
 })
+
+describe('parseBackup, flextime (v1.11.0)', () => {
+  const flextime = { enabled: true, hoursPerWeek: 38.5, startDate: '2026-12-01', openingMinutes: -90 }
+  const restore = (extra: object) => {
+    const r = parseBackup(roundTrip({ ...backup(), freelog_settings: { ...settings(), ...extra } }))
+    if (!r.ok) throw new Error(r.error)
+    return r.value.freelog_settings
+  }
+
+  it('restores a valid object, switched on or off', () => {
+    expect(restore({ flextime })).toStrictEqual({ ...settings(), flextime })
+    const off = { ...flextime, enabled: false }
+    expect(restore({ flextime: off })).toStrictEqual({ ...settings(), flextime: off })
+  })
+  it('drops an invalid object and keeps the settings', () => {
+    for (const bad of [null, 40, 'on', {}, { ...flextime, startDate: '2026-02-30' }, { ...flextime, hoursPerWeek: 0 }]) {
+      expect(restore({ flextime: bad })).toStrictEqual(settings())
+    }
+  })
+  it('drops keys it does not know', () => {
+    expect(restore({ flextime: { ...flextime, limit: 5 } })).toStrictEqual({ ...settings(), flextime })
+  })
+  it('leaves a backup from before exactly as it was', () => {
+    expect(restore({})).toStrictEqual(settings())
+  })
+})

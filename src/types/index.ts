@@ -4,6 +4,16 @@ export interface Activity {
   colour: string
 }
 
+export interface Flextime {
+  enabled: boolean
+  /** Contract hours per week, 1 to 80, at most two decimals. */
+  hoursPerWeek: number
+  /** First day that counts, "YYYY-MM-DD", local calendar. */
+  startDate: string
+  /** Balance before the start date, whole minutes, may be negative. */
+  openingMinutes: number
+}
+
 export interface Settings {
   name: string
   company: string
@@ -15,6 +25,8 @@ export interface Settings {
   workingDays?: number[]
   /** US dollars per hour; absent means no rate. */
   hourlyRate?: number
+  /** Absent means the flextime account was never set up. */
+  flextime?: Flextime
 }
 
 export interface TimeBlock {

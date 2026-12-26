@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.11',
+    items: [
+      'New: a flextime account. Turn it on in Settings with your contract hours per week, and a new card shows how many hours you are ahead (+) or behind (-). Days off and holidays do not count against you, and the balance runs on from month to month.',
+    ],
+  },
+  {
     version: '1.10',
     items: [
       'Work on a weekend day, for example a Saturday: click the ⋯ button next to the day and choose Extra working day. You can enter your hours there, they count in your hours logged and hours remaining, and the day counts in your working days left.',
