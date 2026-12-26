@@ -15,7 +15,7 @@ function normalise(entry: DayEntry | undefined, shifts: number): DayEntry {
   const base: DayEntry = entry ?? { timeBlocks: [], breakMinutes: 0, activityHours: {} }
   return {
     ...base,
-    timeBlocks: Array.from({ length: shifts }, (_, i) => {
+    timeBlocks: Array.from({ length: Math.max(shifts, base.timeBlocks.length) }, (_, i) => {
       const b = base.timeBlocks[i]
       return b ? { ...b } : { start: '', end: '' }
     }),
@@ -24,7 +24,7 @@ function normalise(entry: DayEntry | undefined, shifts: number): DayEntry {
 
 /** Today's state from its entry (undefined when the day has none) and the number of shifts. */
 export function clockState(entry: DayEntry | undefined, shifts: number): ClockState {
-  const blocks = normalise(entry, shifts).timeBlocks
+  const blocks = normalise(entry, shifts).timeBlocks.slice(0, shifts)
   const running = blocks.findIndex(b => b.start !== '' && b.end === '')
   if (running >= 0) return { kind: 'running', block: running, start: blocks[running].start }
   const idle = blocks.findIndex(b => b.start === '' && b.end === '')

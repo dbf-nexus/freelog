@@ -14,7 +14,7 @@ interface Props {
   year: number
   month: number
   day: number
-  shifts: 1 | 2 | 3
+  shifts: number
   workingDays: readonly number[]
   entry: DayEntry
   favouriteActivities: Activity[]

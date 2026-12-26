@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx-js-style'
 import type { Settings, MonthData, MonthFavourites } from '../types'
 import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal } from '../hooks/useCalculations'
+import { exportColumns } from './exportColumns'
 import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, dayTypeOf } from './dayType'
 import { isWorkDate, isWorkingDay, workingDaysOf } from './workingDays'
 
@@ -19,7 +20,7 @@ export function exportExcel(
     const daysInMonth = getDaysInMonth(year, m)
     const monthData = yearData[m] ?? {}
     const favIds = favourites[m] ?? []
-    const favActivities = settings.activities.filter(a => favIds.includes(a.id))
+    const columns = exportColumns(settings, monthData, favIds, daysInMonth)
 
     const rows: (string | number)[][] = []
 
@@ -33,12 +34,12 @@ export function exportExcel(
 
     // Column headers
     const headers: string[] = ['Date', 'Day']
-    for (let s = 0; s < settings.shifts; s++) {
-      headers.push(settings.shifts > 1 ? `Start ${s + 1}` : 'Start')
-      headers.push(settings.shifts > 1 ? `End ${s + 1}` : 'End')
+    for (let s = 0; s < columns.shifts; s++) {
+      headers.push(columns.shifts > 1 ? `Start ${s + 1}` : 'Start')
+      headers.push(columns.shifts > 1 ? `End ${s + 1}` : 'End')
     }
     headers.push('Break (min)', 'Total Hours')
-    for (const act of favActivities) {
+    for (const act of columns.activities) {
       headers.push(act.label)
     }
     headers.push('Activity Total')
@@ -47,8 +48,7 @@ export function exportExcel(
     // Day rows
     let monthTimeTotal = 0
     let monthActTotal = 0
-    const monthActTotals: Record<string, number> = {}
-    for (const act of favActivities) monthActTotals[act.id] = 0
+    const monthActTotals = columns.activities.map(() => 0)
 
     for (let d = 1; d <= daysInMonth; d++) {
       const entry = monthData[d]
@@ -63,14 +63,14 @@ export function exportExcel(
       if (!entry) {
         const row: (string | number)[] = [d, dayName]
         // Fill remaining cols empty
-        const emptyCols = settings.shifts * 2 + 1 + 1 + favActivities.length + 1
+        const emptyCols = columns.shifts * 2 + 1 + 1 + columns.activities.length + 1
         for (let c = 0; c < emptyCols; c++) row.push('')
         rows.push(row)
         continue
       }
 
       const row: (string | number)[] = [d, dayName]
-      for (let s = 0; s < settings.shifts; s++) {
+      for (let s = 0; s < columns.shifts; s++) {
         const block = entry.timeBlocks[s]
         row.push(block?.start || '')
         row.push(block?.end || '')
@@ -81,10 +81,10 @@ export function exportExcel(
       row.push(timeH > 0 ? timeH : '')
       monthTimeTotal += timeH
 
-      for (const act of favActivities) {
-        const h = entry.activityHours[act.id] || 0
+      for (const [i, act] of columns.activities.entries()) {
+        const h = act.hoursOf(entry)
         row.push(h > 0 ? h : '')
-        monthActTotals[act.id] += h
+        monthActTotals[i] += h
       }
 
       const actH = calcActivityTotal(entry)
@@ -96,13 +96,12 @@ export function exportExcel(
 
     // Total row
     const totalRow: (string | number)[] = ['MONTHLY TOTAL', '']
-    for (let s = 0; s < settings.shifts; s++) {
+    for (let s = 0; s < columns.shifts; s++) {
       totalRow.push('', '')
     }
     totalRow.push('') // break
     totalRow.push(Math.round(monthTimeTotal * 100) / 100)
-    for (const act of favActivities) {
-      const t = monthActTotals[act.id]
+    for (const t of monthActTotals) {
       totalRow.push(t > 0 ? Math.round(t * 100) / 100 : '')
     }
     totalRow.push(Math.round(monthActTotal * 100) / 100)

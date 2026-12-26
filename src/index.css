@@ -123,6 +123,16 @@ body {
   border-bottom-color: rgba(232, 197, 71, 0.35);
 }
 
+.tooltip-bottom-end .tooltip-bubble {
+  top: calc(100% + 8px);
+  right: -8px;
+}
+.tooltip-bottom-end .tooltip-bubble::after {
+  bottom: 100%;
+  right: 10px;
+  border-bottom-color: rgba(232, 197, 71, 0.35);
+}
+
 .tooltip-right .tooltip-bubble {
   left: calc(100% + 8px);
   top: 50%;

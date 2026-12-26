@@ -24,11 +24,11 @@ function day(minutes: number, activityHours: Record<string, number> = {}) {
 }
 
 /** Runs the export with a stand-in for the print window and returns the page it writes. */
-function page(settings: Settings, days: Record<number, unknown> = {}): string {
+function page(settings: Settings, days: Record<number, unknown> = {}, chosen = settings.activities.map(a => a.id)): string {
   let html = ''
   const open = () => ({ document: { write: (s: string) => { html += s }, close: () => {} }, focus: () => {} })
   vi.stubGlobal('window', { open })
-  exportPDF(settings, { [DEC]: days } as MonthData, { [DEC]: settings.activities.map(a => a.id) }, DEC, YEAR)
+  exportPDF(settings, { [DEC]: days } as MonthData, { [DEC]: chosen }, DEC, YEAR)
   return html
 }
 
@@ -131,5 +131,25 @@ describe('exportPDF, headings and names', () => {
     const html = page(settingsWith(1, 1, { name: 'Alex <b>Morgan</b>' }))
     expect(html).toContain('Alex &lt;b&gt;Morgan&lt;/b&gt;')
     expect(html).not.toContain('<b>Morgan')
+  })
+})
+
+describe('exportPDF, hidden hours', () => {
+  it('has a column for every counted hour', () => {
+    const settings = settingsWith(1, 2)
+    settings.activities[1].label = 'Calls <b>'
+    const entry = {
+      timeBlocks: [{ start: '08:00', end: '12:00' }, { start: '13:00', end: '17:00' }],
+      breakMinutes: 0,
+      activityHours: { a0: 3, a1: 4.7, gone: 0.1, lost: 0.2 },
+    }
+    const html = page(settings, { 7: entry }, ['a0'])
+    const headers = (html.match(/<th>.*?<\/th>/gs) ?? []).map(h => h.slice(4, -5))
+    expect(headers).toEqual(['Date', 'Day', 'Start 1', 'End 1', 'Start 2', 'End 2', 'Break (min)', 'Total Hours', 'Activity 0', 'Calls &lt;b&gt;', 'Other activities', 'Activity Total'])
+    const total = cellsOf(totalRow(html))
+    expect(spans(total)).toBe(headers.length)
+    expect(total.map(textOf)).toEqual(['MONTHLY TOTAL', '8.00', '3.00', '4.70', '0.30', '8.00'])
+    expect(cellsOf(rowOf(html, '07.12.')).map(textOf)).toEqual(['07.12.', 'Mon', '08:00', '12:00', '13:00', '17:00', '', '8.00', '3.00', '4.70', '0.30', '8.00'])
+    expect(cellsOf(rowOf(html, '08.12.'))).toHaveLength(headers.length)
   })
 })
