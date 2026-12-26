@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import type { Settings, MonthData, Activity, DayEntry, TimeBlock } from '../types'
 import { getDaysInMonth } from '../utils/dateUtils'
 import { workingDaysOf } from '../utils/workingDays'
+import { shownShifts } from '../utils/shifts'
 import DayRow from './DayRow'
 import TotalRow from './TotalRow'
 import { InfoIcon } from './Tooltip'
@@ -33,7 +34,8 @@ export default function TimesheetTable({
 }: Props) {
   const daysInMonth = getDaysInMonth(year, month)
   const monthData = data[month] ?? {}
-  const shifts = settings.shifts
+  // A shift that is switched off stays on screen while this month has times in it: those hours count, and only here can they be changed
+  const shifts = shownShifts(settings.shifts, monthData, daysInMonth)
   const workingDays = workingDaysOf(settings)
 
   return (
@@ -55,6 +57,9 @@ export default function TimesheetTable({
                     Start {shifts > 1 ? i + 1 : ''}
                     {i === 0 && (
                       <InfoIcon text="Enter the time you started and stopped working" />
+                    )}
+                    {i >= settings.shifts && (
+                      <InfoIcon text="This shift is switched off in Settings. It stays here while this month has times in it." />
                     )}
                   </span>
                 </th>
@@ -100,10 +105,10 @@ export default function TimesheetTable({
           {Array.from({ length: daysInMonth }, (_, i) => {
             const day = i + 1
             const entry = monthData[day] ?? createEmptyEntry(shifts)
-            // Ensure timeBlocks length matches shifts
+            // At least one block per shift; blocks of a shift that is switched off stay, or the next edit would delete them
             const normalizedEntry = {
               ...entry,
-              timeBlocks: Array.from({ length: shifts }, (_, j) =>
+              timeBlocks: Array.from({ length: Math.max(shifts, entry.timeBlocks.length) }, (_, j) =>
                 entry.timeBlocks[j] ?? { start: '', end: '' },
               ),
             }

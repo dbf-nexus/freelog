@@ -1,4 +1,4 @@
-import type { DayEntry, DayMap } from '../types'
+import type { DayEntry, DayMap, TimeBlock } from '../types'
 import { dayTypeOf, WORKING_SHARE } from '../utils/dayType'
 import { isWorkDate, isWorkingDay } from '../utils/workingDays'
 
@@ -10,15 +10,16 @@ export function parseTime(t: string): number {
   return h + m / 60
 }
 
+/** Hours of one shift, 0 when it is empty or ends before it starts. */
+export function blockHours(block: TimeBlock): number {
+  return Math.max(0, parseTime(block.end) - parseTime(block.start))
+}
+
 /** Calculate total time hours for a day: sum of shift blocks minus break. */
 export function calcTimeHours(entry: DayEntry): number {
   let total = 0
   for (const block of entry.timeBlocks) {
-    const start = parseTime(block.start)
-    const end = parseTime(block.end)
-    if (start > 0 || end > 0) {
-      total += Math.max(0, end - start)
-    }
+    total += blockHours(block)
   }
   total -= entry.breakMinutes / 60
   return Math.max(0, Math.round(total * 100) / 100)

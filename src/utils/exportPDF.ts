@@ -2,6 +2,7 @@ import type { Settings, MonthData, MonthFavourites } from '../types'
 import { escapeHtml } from './escapeHtml'
 import { getDaysInMonth, getDayName, getMonthName } from './dateUtils'
 import { calcTimeHours, calcActivityTotal, isDiscrepancy, countWorkingDaysRemaining } from '../hooks/useCalculations'
+import { exportColumns } from './exportColumns'
 import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, dayTypeOf, isFullDayOff } from './dayType'
 import { isWorkDate, isWorkingDay, workingDaysOf } from './workingDays'
 
@@ -16,7 +17,7 @@ export function exportPDF(
   const daysInMonth = getDaysInMonth(year, month)
   const monthData = yearData[month] ?? {}
   const favIds = favourites[month] ?? []
-  const favActivities = settings.activities.filter(a => favIds.includes(a.id))
+  const columns = exportColumns(settings, monthData, favIds, daysInMonth)
   const wd = workingDaysOf(settings)
 
   const today = new Date()
@@ -33,17 +34,16 @@ export function exportPDF(
 
   // Build shift column headers
   const shiftHeaders: string[] = []
-  for (let s = 0; s < settings.shifts; s++) {
-    shiftHeaders.push(settings.shifts > 1 ? `Start ${s + 1}` : 'Start')
-    shiftHeaders.push(settings.shifts > 1 ? `End ${s + 1}` : 'End')
+  for (let s = 0; s < columns.shifts; s++) {
+    shiftHeaders.push(columns.shifts > 1 ? `Start ${s + 1}` : 'Start')
+    shiftHeaders.push(columns.shifts > 1 ? `End ${s + 1}` : 'End')
   }
 
   // Build table rows
   let tableRows = ''
   let monthTimeTotal = 0
   let monthActTotal = 0
-  const monthActTotals: Record<string, number> = {}
-  for (const act of favActivities) monthActTotals[act.id] = 0
+  const monthActTotals = columns.activities.map(() => 0)
 
   for (let d = 1; d <= daysInMonth; d++) {
     const entry = monthData[d]
@@ -58,7 +58,7 @@ export function exportPDF(
 
     // Data wins over the calendar: only a day without an entry is an empty row
     if (!entry) {
-      const emptyCols = settings.shifts * 2 + 1 + 1 + favActivities.length + 1
+      const emptyCols = columns.shifts * 2 + 1 + 1 + columns.activities.length + 1
       const rowStyle = !working ? ' class="weekend"' : ''
       tableRows += `<tr${rowStyle}><td>${ds}</td><td>${dayName}</td>${'<td></td>'.repeat(emptyCols)}</tr>\n`
       continue
@@ -70,15 +70,15 @@ export function exportPDF(
     monthTimeTotal += timeH
 
     let shiftCells = ''
-    for (let s = 0; s < settings.shifts; s++) {
+    for (let s = 0; s < columns.shifts; s++) {
       const block = entry.timeBlocks[s]
       shiftCells += `<td>${escapeHtml(block?.start || '')}</td><td>${escapeHtml(block?.end || '')}</td>`
     }
 
     let actCells = ''
-    for (const act of favActivities) {
-      const h = entry.activityHours[act.id] || 0
-      monthActTotals[act.id] += h
+    for (const [i, act] of columns.activities.entries()) {
+      const h = act.hoursOf(entry)
+      monthActTotals[i] += h
       actCells += `<td>${h > 0 ? h.toFixed(2) : ''}</td>`
     }
     monthActTotal += actH
@@ -91,15 +91,14 @@ export function exportPDF(
 
   // Total row: the label spans date, day, every shift's start and end, and the break
   let totalActCells = ''
-  for (const act of favActivities) {
-    const t = monthActTotals[act.id]
+  for (const t of monthActTotals) {
     totalActCells += `<td>${t > 0 ? (Math.round(t * 100) / 100).toFixed(2) : ''}</td>`
   }
-  tableRows += `<tr class="total-row"><td colspan="${2 + settings.shifts * 2 + 1}"><strong>MONTHLY TOTAL</strong></td><td class="sigma"><strong>${(Math.round(monthTimeTotal * 100) / 100).toFixed(2)}</strong></td>${totalActCells}<td class="sigma"><strong>${(Math.round(monthActTotal * 100) / 100).toFixed(2)}</strong></td></tr>\n`
+  tableRows += `<tr class="total-row"><td colspan="${2 + columns.shifts * 2 + 1}"><strong>MONTHLY TOTAL</strong></td><td class="sigma"><strong>${(Math.round(monthTimeTotal * 100) / 100).toFixed(2)}</strong></td>${totalActCells}<td class="sigma"><strong>${(Math.round(monthActTotal * 100) / 100).toFixed(2)}</strong></td></tr>\n`
 
   // Shift column headers
   const shiftHeaderCells = shiftHeaders.map(h => `<th>${h}</th>`).join('')
-  const actHeaderCells = favActivities.map(a => `<th>${escapeHtml(a.label)}</th>`).join('')
+  const actHeaderCells = columns.activities.map(a => `<th>${escapeHtml(a.label)}</th>`).join('')
 
   const html = `<!DOCTYPE html>
 <html lang="en">

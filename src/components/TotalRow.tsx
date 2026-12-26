@@ -5,7 +5,7 @@ import { getDaysInMonth } from '../utils/dateUtils'
 interface Props {
   year: number
   month: number
-  shifts: 1 | 2 | 3
+  shifts: number
   data: MonthData
   favouriteActivities: Activity[]
 }
