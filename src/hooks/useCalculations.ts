@@ -10,9 +10,25 @@ export function parseTime(t: string): number {
   return h + m / 60
 }
 
-/** Hours of one shift, 0 when it is empty or ends before it starts. */
+const TIME = /^\d{1,2}:\d{2}$/
+
+/**
+ * Hours of one shift. 0 until both times are there, and when they are the same.
+ * An end before the start is on the next day; the hours stay on the day the shift starts.
+ */
 export function blockHours(block: TimeBlock): number {
-  return Math.max(0, parseTime(block.end) - parseTime(block.start))
+  if (!TIME.test(block.start) || !TIME.test(block.end)) return 0
+  const hours = parseTime(block.end) - parseTime(block.start)
+  return hours < 0 ? hours + 24 : hours
+}
+
+/** Above this many hours a shift into the next day is marked: the start and the end may be swapped. */
+export const LONG_NIGHT_HOURS = 12
+
+/** True when a shift of the day runs into the next day and is longer than LONG_NIGHT_HOURS. */
+export function hasLongNight(entry: DayEntry): boolean {
+  // In whole minutes: exactly 12 hours can come out as 12.000000000000002
+  return entry.timeBlocks.some(b => parseTime(b.end) < parseTime(b.start) && Math.round(blockHours(b) * 60) > LONG_NIGHT_HOURS * 60)
 }
 
 /** Calculate total time hours for a day: sum of shift blocks minus break. */

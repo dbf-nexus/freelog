@@ -179,7 +179,7 @@ describe('workedMinutes', () => {
     const days = { '2026-12-31': entry('22:00', '06:00') }
     const o = { startDate: '2026-12-31' }
     const now = new Date(2027, 0, 2, 9)
-    const at = (year: number, month: number) => flextimeOf(account(o), [], store(days), year, month, now)
+    const at = (year: number, month: number) => flextimeOf(account(o), [0], store(days), year, month, now)
     expect(at(2026, 11)).toMatchObject({ kind: 'counting', monthChange: 480 })
     expect(at(2027, 0)).toMatchObject({ kind: 'counting', balance: 480, monthChange: 0 })
   })

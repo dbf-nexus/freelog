@@ -5,6 +5,7 @@ Freelog is a free monthly timesheet for freelancers, made by DBF Nexus (https://
 ## What it does
 
 - A monthly timesheet with up to 3 time blocks per day and a break per day.
+- Shifts over midnight, for example 22:00 to 02:00: the hours count on the day the shift starts.
 - Your own activity categories, chosen per month, with hours per activity per day.
 - Discrepancy detection: a day where the logged hours and the activity hours do not match is highlighted.
 - A monthly goal with the hours left and the hours per day still needed.
