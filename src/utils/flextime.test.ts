@@ -169,6 +169,20 @@ describe('workedMinutes', () => {
     }
     expect(workedMinutes(entry('08:00', '15:20'))).toBe(440)
   })
+  it('counts a shift over midnight and not a shift with one time', () => {
+    expect(workedMinutes(entry('22:00', '06:00', { breakMinutes: 30 }))).toBe(450)
+    expect(workedMinutes(entry('', '17:00'))).toBe(0)
+    expect(workedMinutes(entry('08:00', ''))).toBe(0)
+    expect(workedMinutes(entry('08:00', 'abc'))).toBe(0)
+  })
+  it('keeps the hours of a night shift on 31 December in the old year', () => {
+    const days = { '2026-12-31': entry('22:00', '06:00') }
+    const o = { startDate: '2026-12-31' }
+    const now = new Date(2027, 0, 2, 9)
+    const at = (year: number, month: number) => flextimeOf(account(o), [], store(days), year, month, now)
+    expect(at(2026, 11)).toMatchObject({ kind: 'counting', monthChange: 480 })
+    expect(at(2027, 0)).toMatchObject({ kind: 'counting', balance: 480, monthChange: 0 })
+  })
   it('gives 0 for a missing or a damaged entry', () => {
     const ok = entry('08:00', '16:00')
     for (const bad of [

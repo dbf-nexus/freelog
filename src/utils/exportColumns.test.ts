@@ -58,6 +58,10 @@ describe('exportColumns, shifts', () => {
 
   it('leave out a switched-off shift that counts no hours', () => {
     expect(shiftsOf({ 7: day({}, first, { start: '13:00', end: '' }) })).toBe(1)
-    expect(shiftsOf({ 7: day({}, first, { start: '22:00', end: '02:00' }) })).toBe(1)
+    expect(shiftsOf({ 7: day({}, first, { start: '', end: '17:00' }) })).toBe(1)
+  })
+
+  it('include a switched-off shift over midnight', () => {
+    expect(shiftsOf({ 7: day({}, first, { start: '22:00', end: '02:00' }) })).toBe(2)
   })
 })
