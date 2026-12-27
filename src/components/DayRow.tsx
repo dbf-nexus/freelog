@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { DayEntry, DayType, Activity, TimeBlock } from '../types'
-import { calcTimeHours, calcActivityTotal, isDiscrepancy } from '../hooks/useCalculations'
+import { calcTimeHours, calcActivityTotal, hasLongNight, isDiscrepancy } from '../hooks/useCalculations'
 import { getDayName, getMonthName, isToday } from '../utils/dateUtils'
 import { isWorkingDay } from '../utils/workingDays'
 import { DAY_TYPE_LABEL, EXTRA_WORKDAY_LABEL, dayTypeOf, isExtraWorkday, isFullDayOff, withDayType } from '../utils/dayType'
@@ -39,6 +39,8 @@ export default function DayRow({
   const offDay = weekend || isFullDayOff(mark)
   const today = isToday(year, month, day)
   const discrepancy = isDiscrepancy(entry)
+  // On a day off the times are not shown, so there is nothing to check there
+  const longNight = !offDay && hasLongNight(entry)
   const timeSigma = calcTimeHours(entry)
   const actSigma = calcActivityTotal(entry)
   const hasAnyStart = entry.timeBlocks.some(b => b.start)
@@ -296,7 +298,24 @@ export default function DayRow({
       {/* Total Hours */}
       <td className={`${cellPad} text-xs font-mono text-center font-medium ${timeSigma > 0 ? 'text-white' : ''}`}>
         {timeSigma > 0 ? (
-          timeSigma.toFixed(2)
+          longNight ? (
+            <>
+              <span className="inline-flex items-center gap-1">
+                {timeSigma.toFixed(2)}
+                <Tooltip text="A shift here runs into the next day and is longer than 12 hours. Check its start and end." position="right">
+                  <span
+                    aria-label="Long night shift"
+                    className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-gold-solid text-gold-solid text-[9px] font-bold cursor-help leading-none"
+                  >
+                    ?
+                  </span>
+                </Tooltip>
+              </span>
+              <span className="mobile-hint" style={{ color: '#e8c547' }}>Over 12 h. Check times</span>
+            </>
+          ) : (
+            timeSigma.toFixed(2)
+          )
         ) : showEmptyHint ? (
           <span className="mobile-hint-inline">← enter times</span>
         ) : (

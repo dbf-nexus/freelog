@@ -1,5 +1,5 @@
 import type { DayEntry, Flextime, MonthData } from '../types'
-import { parseTime } from '../hooks/useCalculations'
+import { blockHours } from '../hooks/useCalculations'
 import { dayTypeOf, WORKING_SHARE } from './dayType'
 import { isWorkingDay } from './workingDays'
 import { MIN_YEAR, MAX_YEAR } from './yearStore'
@@ -62,9 +62,7 @@ export function workedMinutes(entry: DayEntry | undefined): number {
   let total = 0
   for (const block of raw.timeBlocks as unknown[]) {
     if (!isObj(block) || typeof block.start !== 'string' || typeof block.end !== 'string') return 0
-    const start = parseTime(block.start)
-    const end = parseTime(block.end)
-    if (start > 0 || end > 0) total += Math.max(0, end - start) * 60
+    total += blockHours({ start: block.start, end: block.end }) * 60
   }
   return Math.max(0, Math.round(total - raw.breakMinutes))
 }

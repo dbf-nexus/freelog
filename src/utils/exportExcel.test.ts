@@ -55,3 +55,13 @@ describe('exportExcel, hidden hours', () => {
     expect(rows[6]).toEqual([6, 'Fri', '08:00', '12:00', '', 4, 4, 4])
   })
 })
+
+describe('exportExcel, night shifts', () => {
+  it('has the hours on the day the shift starts, and none for an end only', () => {
+    const block = (start: string, end: string): DayEntry => ({ timeBlocks: [{ start, end }], breakMinutes: 0, activityHours: {} })
+    const rows = sheet({ 11: { 7: block('22:00', '02:00'), 8: block('', '17:00') } }, 'December')
+    expect(rows[7]).toEqual([7, 'Mon', '22:00', '02:00', '', 4, '', ''])
+    expect(rows[8]).toEqual([8, 'Tue', '', '17:00', '', '', '', ''])
+    expect(rows[32][5]).toBe(4)
+  })
+})

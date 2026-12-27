@@ -153,3 +153,13 @@ describe('exportPDF, hidden hours', () => {
     expect(cellsOf(rowOf(html, '08.12.'))).toHaveLength(headers.length)
   })
 })
+
+describe('exportPDF, night shifts', () => {
+  it('prints the hours on the day the shift starts, and none for an end only', () => {
+    const block = (start: string, end: string) => ({ timeBlocks: [{ start, end }], breakMinutes: 0, activityHours: {} })
+    const html = page(settingsWith(1, 0), { 7: block('22:00', '02:00'), 8: block('', '17:00') })
+    expect(cellsOf(rowOf(html, '07.12.')).map(textOf)).toEqual(['07.12.', 'Mon', '22:00', '02:00', '', '4.00', ''])
+    expect(cellsOf(rowOf(html, '08.12.')).map(textOf)).toEqual(['08.12.', 'Tue', '', '17:00', '', '', ''])
+    expect(textOf(cellsOf(totalRow(html))[1])).toBe('4.00')
+  })
+})

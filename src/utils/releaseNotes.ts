@@ -7,6 +7,12 @@ export const SEEN_VERSION_KEY = 'freelog_seen_version'
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '1.12',
+    items: [
+      'Night shifts now count. When a shift ends after midnight, for example 22:00 to 02:00, its hours belong to the day it started. A shift with only a start or only an end counts nothing until you fill in both. If you entered such shifts before, the totals of those months can change.',
+    ],
+  },
+  {
     version: '1.11',
     items: [
       'New: a flextime account. Turn it on in Settings with your contract hours per week, and a new card shows how many hours you are ahead (+) or behind (-). Days off and holidays do not count against you, and the balance runs on from month to month.',
