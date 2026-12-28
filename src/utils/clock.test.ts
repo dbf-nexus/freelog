@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { timeOf, clockState, clockIn, clockOut } from './clock'
+import { timeOf, clockState, clockIn, clockOut, runningSinceYesterday } from './clock'
 import type { DayEntry } from '../types'
 
 const blk = (start: string, end: string) => ({ start, end })
@@ -99,5 +99,45 @@ describe('a shift that is switched off', () => {
     const day = (hidden: { start: string; end: string }): DayEntry => ({ timeBlocks: [full, hidden], breakMinutes: 0, activityHours: {} })
     expect(clockState(day({ start: '13:00', end: '' }), 1)).toEqual({ kind: 'full' })
     expect(clockState(day({ start: '', end: '' }), 1)).toEqual({ kind: 'full' })
+  })
+})
+
+describe('runningSinceYesterday', () => {
+  const evening = (start: string, end = ''): DayEntry => ({ timeBlocks: [{ start, end }], breakMinutes: 0, activityHours: {} })
+  const at = (yesterday: DayEntry | undefined, time: string, today?: DayEntry, shifts = 1) => runningSinceYesterday(yesterday, today, shifts, time)
+
+  it('finds a shift that runs over midnight', () => {
+    expect(at(evening('22:00'), '02:00')).toEqual({ block: 0, start: '22:00' })
+    expect(at(evening('22:00'), '00:00')).toEqual({ block: 0, start: '22:00' })
+  })
+
+  it('stops 12 hours after the start', () => {
+    expect(at(evening('22:00'), '10:00')).toEqual({ block: 0, start: '22:00' })
+    expect(at(evening('22:00'), '10:01')).toBeNull()
+    expect(at(evening('17:00'), '08:00')).toBeNull()
+  })
+
+  it('gives null when nothing is running', () => {
+    expect(at(undefined, '02:00')).toBeNull()
+    expect(at(evening(''), '02:00')).toBeNull()
+    expect(at(evening('18:00', '22:00'), '02:00')).toBeNull()
+  })
+
+  it('names the second shift, but not one that is switched off', () => {
+    const two: DayEntry = { timeBlocks: [{ start: '08:00', end: '12:00' }, { start: '21:00', end: '' }], breakMinutes: 0, activityHours: {} }
+    expect(at(two, '02:00', undefined, 2)).toEqual({ block: 1, start: '21:00' })
+    expect(at(two, '02:00', undefined, 1)).toBeNull()
+  })
+
+  it('gives null once today has a start, also after it is finished', () => {
+    expect(at(evening('21:00'), '08:45', evening('08:00'))).toBeNull()
+    expect(at(evening('21:00'), '08:45', evening('08:00', '08:40'))).toBeNull()
+    expect(at(evening('21:00'), '08:45', evening(''))).toEqual({ block: 0, start: '21:00' })
+  })
+
+  it('takes damaged days without throwing', () => {
+    const damaged = [{}, null, { timeBlocks: null }, { timeBlocks: [null] }, evening(null as unknown as string), evening('25:00'), evening('9:00'), evening('abc')]
+    for (const day of damaged) expect(at(day as DayEntry, '02:00')).toBeNull()
+    for (const day of [{}, null, { timeBlocks: [null] }]) expect(at(evening('22:00'), '02:00', day as DayEntry)).toEqual({ block: 0, start: '22:00' })
   })
 })
