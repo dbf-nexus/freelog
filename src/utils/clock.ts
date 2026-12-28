@@ -1,4 +1,5 @@
 import type { DayEntry } from '../types'
+import { LONG_NIGHT_HOURS } from '../hooks/useCalculations'
 
 export type ClockState =
   | { kind: 'running'; block: number; start: string }
@@ -46,4 +47,26 @@ export function clockOut(entry: DayEntry | undefined, shifts: number, time: stri
   const state = clockState(entry, shifts)
   if (state.kind === 'running') copy.timeBlocks[state.block].end = time
   return copy
+}
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/**
+ * The shift of yesterday that is still running, or null: when there is none, when today already has a start,
+ * or when it started more than LONG_NIGHT_HOURS ago, because then its end was most likely forgotten.
+ * `time` is now, as "HH:MM". Stored data is read raw: a damaged day gives null and never throws.
+ */
+export function runningSinceYesterday(
+  yesterday: DayEntry | undefined,
+  today: DayEntry | undefined,
+  shifts: number,
+  time: string,
+): { block: number; start: string } | null {
+  if (!Array.isArray(yesterday?.timeBlocks)) return null
+  if (Array.isArray(today?.timeBlocks) && today.timeBlocks.some(b => b?.start)) return null
+  const state = clockState(yesterday, shifts)
+  if (state.kind !== 'running' || !TIME.test(state.start)) return null
+  const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+  const elapsed = minutes(time) + 1440 - minutes(state.start)
+  return elapsed <= LONG_NIGHT_HOURS * 60 ? { block: state.block, start: state.start } : null
 }

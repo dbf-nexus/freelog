@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Settings, MonthData, DayEntry } from '../types'
-import { clockState, clockIn, clockOut, timeOf } from '../utils/clock'
+import { clockState, clockIn, clockOut, runningSinceYesterday, timeOf } from '../utils/clock'
 import { isWorkDate, workingDaysOf } from '../utils/workingDays'
 import { dayTypeOf, isFullDayOff } from '../utils/dayType'
 
@@ -32,63 +32,82 @@ export default function ClockBar({ settings, year, month, getYear, onDayChange }
     }
   }, [])
 
-  const entry = getYear(year)[month]?.[now.getDate()]
-  if (
-    year !== now.getFullYear() ||
-    month !== now.getMonth() ||
-    !isWorkDate(workingDaysOf(settings), year, month, now.getDate(), entry) ||
-    isFullDayOff(dayTypeOf(entry))
-  ) {
-    return null
-  }
-  const state = clockState(entry, settings.shifts)
   const multi = settings.shifts > 1
 
-  const handleClick = () => {
-    const t = new Date()
-    const y = t.getFullYear()
-    const m = t.getMonth()
-    const d = t.getDate()
-    const fresh = getYear(y)[m]?.[d]
-    if (!isWorkDate(workingDaysOf(settings), y, m, d, fresh) || isFullDayOff(dayTypeOf(fresh))) return
-    const freshState = clockState(fresh, settings.shifts)
-    if (freshState.kind !== state.kind) {
-      setNow(t)
-      return
-    }
-    if (freshState.kind === 'running') onDayChange(y, m, d, clockOut(fresh, settings.shifts, timeOf(t)))
-    else if (freshState.kind === 'idle') onDayChange(y, m, d, clockIn(fresh, settings.shifts, timeOf(t)))
-    setNow(t)
+  /** The day at `date` with its entry, and whether its times can be entered. */
+  const dayAt = (date: Date) => {
+    const y = date.getFullYear()
+    const m = date.getMonth()
+    const d = date.getDate()
+    const entry = getYear(y)[m]?.[d]
+    return { y, m, d, entry, open: isWorkDate(workingDaysOf(settings), y, m, d, entry) && !isFullDayOff(dayTypeOf(entry)) }
   }
 
-  let line: string
-  if (state.kind === 'running') {
-    line = `Clocked in at ${state.start}${multi ? ` (shift ${state.block + 1})` : ''}`
-  } else if (state.kind === 'idle') {
-    line = multi ? `Fills in the start of shift ${state.block + 1}` : "Fills in today's start time"
-  } else {
-    line = "All of today's shifts are filled."
+  /** What the button does at `t`. A shift running today comes first, then one still running from yesterday evening. */
+  const read = (t: Date) => {
+    const today = dayAt(t)
+    const state = today.open ? clockState(today.entry, settings.shifts) : null
+    if (state?.kind !== 'running') {
+      const yesterday = dayAt(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1))
+      const night = yesterday.open ? runningSinceYesterday(yesterday.entry, today.entry, settings.shifts, timeOf(t)) : null
+      if (night) return { today, state, yesterday, night }
+    }
+    return { today, state, yesterday: null, night: null }
   }
+
+  const { today, state, yesterday, night } = read(now)
+  const inView = (day: { y: number; m: number }) => day.y === year && day.m === month
+  const running = night !== null || state?.kind === 'running'
+  if (!(inView(today) && (state !== null || night !== null)) && !(yesterday && inView(yesterday))) return null
+
+  /** Clocks in today, or ends the running shift, unless the day has changed under the button since it was drawn. */
+  const handleClick = (action: 'main' | 'today') => {
+    const t = new Date()
+    const time = timeOf(t)
+    const fresh = read(t)
+    setNow(t)
+    if ((fresh.night === null) !== (night === null) || fresh.state?.kind !== state?.kind) return
+    if (action === 'main' && fresh.night) {
+      const { y, m, d, entry } = fresh.yesterday
+      onDayChange(y, m, d, clockOut(entry, settings.shifts, time))
+      return
+    }
+    const { y, m, d, entry } = fresh.today
+    if (fresh.state?.kind === 'running') onDayChange(y, m, d, clockOut(entry, settings.shifts, time))
+    else if (fresh.state?.kind === 'idle') onDayChange(y, m, d, clockIn(entry, settings.shifts, time))
+  }
+
+  const shiftName = (block: number) => (multi ? ` (shift ${block + 1})` : '')
+  let line: string
+  if (night) line = `Clocked in yesterday at ${night.start}${shiftName(night.block)}`
+  else if (state?.kind === 'running') line = `Clocked in at ${state.start}${shiftName(state.block)}`
+  else if (state?.kind === 'idle') line = multi ? `Fills in the start of shift ${state.block + 1}` : "Fills in today's start time"
+  else line = "All of today's shifts are filled."
+  const full = !running && state?.kind === 'full'
 
   return (
     <div className="flex flex-wrap items-center gap-3 px-4 pb-3">
       <button
         type="button"
-        onClick={handleClick}
-        disabled={state.kind === 'full'}
-        className={
-          state.kind === 'running'
-            ? RUNNING_CLASSES
-            : state.kind === 'full'
-              ? `${IDLE_CLASSES} disabled:opacity-30 disabled:cursor-not-allowed`
-              : IDLE_CLASSES
-        }
+        // The second click of a double click would start a new shift right after clocking out
+        onClick={e => { if (e.detail < 2) handleClick('main') }}
+        disabled={full}
+        className={running ? RUNNING_CLASSES : full ? `${IDLE_CLASSES} disabled:opacity-30 disabled:cursor-not-allowed` : IDLE_CLASSES}
       >
-        {state.kind === 'running' ? 'Clock out' : 'Clock in'}
+        {running ? 'Clock out' : 'Clock in'}
       </button>
       <span className="text-labels text-xs" aria-live="polite">
         {line}
       </span>
+      {night && state?.kind === 'idle' && inView(today) && (
+        <button
+          type="button"
+          onClick={() => handleClick('today')}
+          className="py-1 text-labels text-xs underline underline-offset-2 hover:text-gold-solid transition-colors"
+        >
+          Start a new shift today
+        </button>
+      )}
     </div>
   )
 }
