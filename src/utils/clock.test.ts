@@ -137,7 +137,7 @@ describe('runningSinceYesterday', () => {
 
   it('takes damaged days without throwing', () => {
     const damaged = [{}, null, { timeBlocks: null }, { timeBlocks: [null] }, evening(null as unknown as string), evening('25:00'), evening('9:00'), evening('abc')]
-    for (const day of damaged) expect(at(day as DayEntry, '02:00')).toBeNull()
-    for (const day of [{}, null, { timeBlocks: [null] }]) expect(at(evening('22:00'), '02:00', day as DayEntry)).toEqual({ block: 0, start: '22:00' })
+    for (const day of damaged) expect(at(day as unknown as DayEntry, '02:00')).toBeNull()
+    for (const day of [{}, null, { timeBlocks: [null] }]) expect(at(evening('22:00'), '02:00', day as unknown as DayEntry)).toEqual({ block: 0, start: '22:00' })
   })
 })
